@@ -31,6 +31,12 @@ def kind(raw, **kw):
 # ---------------------------------------------------------------------------- classifier
 
 class TestClassifier:
+    def test_adp_time_to_submit_confirmation(self):
+        raw = mail("acme.hr@adp.com", "Your application for the position Analytics Engineer at Acme",
+                   "Dear Alex, Thank you for taking the time to submit your application for the Analytics Engineer "
+                   "position. We are currently reviewing your application.")
+        assert kind(raw) == "confirmation"
+
     def test_greenhouse_confirmation(self):
         raw = mail("no-reply@us.greenhouse-mail.io", "Thank you for applying to Streamco",
                    "Hi D, Thank you for applying for the Data Engineer role at Streamco. We have received your application.",
@@ -924,3 +930,12 @@ def test_rejection_for_two_unsent_copies_still_waits(db):
                "Thank you for applying to Pinboardly. We have decided to move forward with other candidates for the "
                "Data Engineer role.", name="Pinboardly")
     assert _match(db, raw).state != "matched"
+
+
+def test_thank_you_for_completing_your_application_is_a_confirmation():
+    """Parkterra (iCIMS): the confirmation says "completing", not "applying"."""
+    raw = mail("parkterra+autoreply@talent.icims.com",
+               "Thank you for completing your application for Analytics Engineer at Parkterra Travel Collection!",
+               "Dear Alex, Thank you for completing your application with Parkterra Travel Collection! Your "
+               "application is for the Analytics Engineer position.")
+    assert kind(raw) == "confirmation"
