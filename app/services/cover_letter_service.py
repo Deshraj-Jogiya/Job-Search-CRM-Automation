@@ -149,6 +149,78 @@ def quality_issues(body: str, company_name: str) -> list[str]:
         issues.append("uses a semicolon (application sites flag it), write two sentences instead")
     if paragraphs and not _ASK_RE.search(paragraphs[-1]):
         issues.append("last paragraph does not ask for an interview or conversation")
+    traits = [t for t in _TRAIT_CLAIMS if re.search(r"(?<!\w)" + re.escape(t) + r"(?!\w)", lower)]
+    if traits:
+        issues.append("claims a trait instead of showing it: " + ", ".join(f'"{t}"' for t in traits))
+    return issues
+
+
+# Self-descriptions hiring managers read as generic, AI-style filler: the story and numbers should show these instead.
+_TRAIT_CLAIMS = (
+    "team player", "detail-oriented", "detail oriented", "hard-working", "hardworking", "self-starter", "self starter",
+    "fast learner", "quick learner", "results-driven", "results driven", "go-getter", "highly motivated",
+    "strong work ethic", "think outside the box", "proven track record", "passionate about",
+)
+
+_WORD_RE = re.compile(r"[a-z][a-z0-9+#.-]{3,}")
+_COMMON_WORDS = frozenset("""
+about above after again also among another based been before being best both build builds built business care
+company could data does doing done each every from have help helps into just kind like made make makes many more
+most much need needs only other over people provide provides role same team teams than that their them then there
+these they this those through today under using very want ways well were what when where which while will with
+work works world would years your our ours your yours across support supports including within without customers
+customer product products service services solution solutions platform platforms engineering engineers
+""".split())
+
+
+def _content_words(text: str) -> set[str]:
+    return {w.strip(".-") for w in _WORD_RE.findall((text or "").lower())} - _COMMON_WORDS
+
+
+def opening_issues(body: str, company_name: str, job_title: str) -> list[str]:
+    """The first paragraph is read most: it names the company and the role and gives a reason, in 2-4 sentences."""
+    paragraphs = body_paragraphs(body)
+    if not paragraphs:
+        return ["no opening paragraph"]
+    first = paragraphs[0]
+    lower = first.lower()
+    issues = []
+    if not any(re.search(r"(?<!\w)" + re.escape(n.lower()) + r"(?!\w)", lower) for n in _company_names(company_name)):
+        issues.append(f"opening paragraph does not name {company_name or 'the company'}")
+    title_words = _content_words(re.sub(r"\([^)]*\)|,.*$|\s-\s.*$", "", job_title or "")) or _content_words(job_title)
+    if title_words and not title_words & _content_words(first):
+        issues.append(f"opening paragraph does not name the role ({job_title})")
+    sentences = [s for s in re.split(r"(?<=[.!?])\s+", first.strip()) if s]
+    if not 2 <= len(sentences) <= 4:
+        issues.append(f"opening paragraph has {len(sentences)} sentence(s) (keep it to 2-4: role, why this company)")
+    return issues
+
+
+def research_issues(body: str, brief: dict | None, job_description: str, company_name: str = "") -> list[str]:
+    """The letter must use what the company says about itself on its own site (mission, values, products, recent work),
+    not only the posting: at least 2 distinctive words from one own-site fact that the posting does not contain."""
+    facts = [f for f in (brief or {}).get("facts") or [] if f.get("own_site")]
+    if not facts:
+        return ["no company research from its own website (run company research before tailoring)"]
+    letter = _content_words(body)
+    posting = _content_words(job_description)
+    names = set()
+    for n in _company_names(company_name):
+        names |= _content_words(n)
+    best = max(len((_content_words(f.get("text", "")) - posting - names) & letter) for f in facts)
+    if best < 2:
+        return ["the letter uses nothing from the company's own website beyond the posting "
+                "(say why this company with its mission, values, products or recent work)"]
+    return []
+
+
+def letter_issues(body: str, company_name: str, job_title: str, brief: dict | None = None,
+                  job_description: str = "") -> list[str]:
+    """Every check a letter must pass: shape and stock phrasing, the opening, and (when research exists or is
+    required) use of the company's own words. Callers that require research pass a brief, even an empty one."""
+    issues = quality_issues(body, company_name) + opening_issues(body, company_name, job_title)
+    if brief is not None:
+        issues += research_issues(body, brief, job_description, company_name)
     return issues
 
 

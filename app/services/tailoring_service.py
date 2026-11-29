@@ -1052,7 +1052,9 @@ def tailor_application(db: Session, application_id: int) -> JobApplication:
             cl_text = generate_cover_letter(profile_content, posting.company_name_raw, posting.job_title, jd_text, **cl_args)
             cl_facts = _cover_letter_facts(profile_content, resume_doc.get("experience"), resume_doc.get("projects"))
             bad_numbers = unsupported_numbers(cl_text, cl_facts)
-            letter_issues = cover_letter_service.quality_issues(cl_text, posting.company_name_raw)
+            letter_issues = cover_letter_service.letter_issues(
+                cl_text, posting.company_name_raw, posting.job_title,
+                company_brief if company_brief.get("facts") else None, jd_text)
             if bad_numbers or letter_issues:
                 problems = list(letter_issues)
                 if bad_numbers:
@@ -1062,7 +1064,9 @@ def tailor_application(db: Session, application_id: int) -> JobApplication:
                     profile_content, posting.company_name_raw, posting.job_title, jd_text, **cl_args,
                     correction=". ".join(problems) + ".")
                 bad_numbers = unsupported_numbers(cl_text, cl_facts)
-                letter_issues = cover_letter_service.quality_issues(cl_text, posting.company_name_raw)
+                letter_issues = cover_letter_service.letter_issues(
+                    cl_text, posting.company_name_raw, posting.job_title,
+                    company_brief if company_brief.get("facts") else None, jd_text)
             cl_score = score_cover_letter(cl_text, jd_text)
         except Exception as e:
             raise MatchingServiceError(f"Cover letter generation failed: {e}") from e

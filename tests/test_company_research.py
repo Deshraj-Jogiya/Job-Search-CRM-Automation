@@ -38,7 +38,7 @@ def test_own_site_first_job_boards_dropped_and_cached(db):
         again = research.brief_for(db, company)
     assert [f["url"] for f in brief["facts"]] == ["https://www.acme.com/about", "https://news.example.com/acme-raises"]
     assert brief["facts"][0]["own_site"] and not brief["facts"][1]["own_site"]
-    assert search.call_count == 2  # the second call came from the cache
+    assert search.call_count == 3  # own pages, outside coverage, values; the second brief came from the cache
     assert again["facts"] == brief["facts"] and company.website_domain == "acme.com"
     assert "[company site] Acme builds route-planning" in research.prompt_block(brief)
 
@@ -120,7 +120,9 @@ def test_the_application_page_shows_the_research_with_sources(db, monkeypatch):
 def test_a_legal_entity_name_is_searched_by_its_common_name():
     assert research.search_name("Amazon.com Services LLC") == "Amazon"
     assert research.search_name("Acme, Inc.") == "Acme"
-    assert research.search_name("Amazon Web Services, Inc.") == "Amazon Web"  # trailing generic word only
+    # a generic word is dropped only when one word is left: "Amazon Web" found amazonweb.co.za, 2026-11-28
+    assert research.search_name("Amazon Web Services, Inc.") == "Amazon Web Services"
+    assert research.search_name("Amazon Services LLC") == "Amazon"
     assert research.search_name("Fireflies.ai") == "Fireflies"
 
 
@@ -174,7 +176,55 @@ def test_team_facts_come_first_and_are_labelled(db):
     team = [{"url": "https://acme.com/blog/fleet-analytics", "content": "Acme's fleet analytics team builds ETA models."}]
     with (patch.object(research, "is_tavily_configured", return_value=True),
           patch.object(research, "_company_domain", return_value="acme.com"),
-          patch.object(research, "tavily_search", side_effect=[RESULTS, RESULTS, team])):
+          patch.object(research, "tavily_search", side_effect=[RESULTS, RESULTS, [], team])):
         brief = research.brief_for_posting(db, posting)
     assert brief["facts"][0]["kind"] == "team" and brief["facts"][0]["url"].endswith("fleet-analytics")
     assert "[about this team, company site] Acme's fleet analytics team" in research.prompt_block(brief)
+
+
+def test_values_come_from_the_companys_own_careers_page_first(db):
+    """Values and mission often live on the careers page (Cityblock's "Our values"): the values search may use it,
+    while a job ad and anything off the company's own site never counts as its values."""
+    company = Company(name="Acme", normalized_name="acme")
+    db.add(company)
+    db.commit()
+    values = [
+        {"url": "https://www.acme.com/careers", "content": "Our values: put drivers first, say what we mean, be all in."},
+        {"url": "https://www.acme.com/careers/jobs/123", "content": "Acme job ad: Data Engineer."},
+        {"url": "https://blog.example.com/acme-culture", "content": "Acme values honesty, says a reviewer."},
+    ]
+    with (patch.object(research, "is_tavily_configured", return_value=True),
+          patch.object(research, "_company_domain", return_value="acme.com"),
+          patch.object(research, "tavily_search", side_effect=[RESULTS, RESULTS, values])):
+        brief = research.brief_for(db, company)
+    assert brief["facts"][0]["url"] == "https://www.acme.com/careers" and brief["facts"][0]["kind"] == "values"
+    urls = [f["url"] for f in brief["facts"]]
+    assert "https://www.acme.com/careers/jobs/123" not in urls and "https://blog.example.com/acme-culture" not in urls
+    assert "[its stated values or mission, company site] Our values" in research.prompt_block(brief)
+
+
+def test_a_checked_domain_wins_and_a_same_name_site_is_someone_else(db):
+    """Travelers insurance was researched as travelerscompanyusa.com, a stationery maker (2026-11-28): a domain set
+    on the company is used as is, and another site that only contains the name is not the company's own."""
+    company = Company(name="Travelers", normalized_name="travelers", website_domain="travelers.com")
+    db.add(company)
+    db.commit()
+    results = [
+        {"url": "https://travelerscompanyusa.com/notebook", "content": "Traveler's notebook leather covers."},
+        {"url": "https://www.travelers.com/about-travelers", "content": "Travelers is a leading provider of property casualty insurance."},
+    ]
+    find = MagicMock()
+    with (patch.object(research, "is_tavily_configured", return_value=True),
+          patch.object(research, "_company_domain", find),
+          patch.object(research, "tavily_search", return_value=results)):
+        brief = research.brief_for(db, company)
+    find.assert_not_called()
+    urls = [f["url"] for f in brief["facts"]]
+    assert urls[0] == "https://www.travelers.com/about-travelers" and all("travelerscompanyusa" not in u for u in urls)
+    assert company.website_domain == "travelers.com"
+
+
+def test_the_main_site_beats_a_documentation_subdomain(db):
+    results = [{"url": "https://help.tanium.com/x"}, {"url": "https://www.tanium.com/"}]
+    with patch.object(research, "tavily_search", return_value=results):
+        assert research._company_domain(db, "Tanium", None) == "tanium.com"

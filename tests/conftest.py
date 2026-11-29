@@ -78,6 +78,8 @@ def _placeholder_letters_pass_the_shape_check(request, monkeypatch):
         return
     from app.services import cover_letter_service
     monkeypatch.setattr(cover_letter_service, "quality_issues", lambda body, company_name: [])
+    monkeypatch.setattr(cover_letter_service, "opening_issues", lambda *args, **kwargs: [])
+    monkeypatch.setattr(cover_letter_service, "research_issues", lambda *args, **kwargs: [])
 
 
 def pytest_addoption(parser):

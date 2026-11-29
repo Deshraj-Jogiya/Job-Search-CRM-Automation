@@ -94,6 +94,8 @@ class TestTailoringRetriesAnInventedNumber:
         quality = quality or MagicMock(return_value=[])  # these tests are about numbers; the letter-shape check is mocked
         with (
             patch("app.services.cover_letter_service.quality_issues", quality),
+            patch("app.services.cover_letter_service.opening_issues", return_value=[]),
+            patch("app.services.cover_letter_service.research_issues", return_value=[]),
             patch("app.services.tailoring_service.run_multi_pass_tailoring",
                   return_value=(_BASE_PROFILE["experience"], [], 90, [], [])),
             patch("app.services.tailoring_service._tailor_summary_skills", return_value={"summary": "Data engineer.", "skills": {}}),

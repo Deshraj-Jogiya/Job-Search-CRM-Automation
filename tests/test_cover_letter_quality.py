@@ -80,3 +80,55 @@ def test_semicolon_is_flagged_and_never_rendered():
     assert ";" not in text
     assert "rebuilt the reporting models. It cut manual work 70%." in text
     assert "in CI. The checks run on each push." in text
+
+
+# --- 2026-11-28: the opening, trait claims, and the company's own-site research ---------------------------------
+
+def test_good_letter_opening_names_company_and_role():
+    assert cls.opening_issues(GOOD, "Reddit, Inc.", "Analytics Engineer") == []
+
+
+def test_opening_without_company_or_role_is_flagged():
+    body = "Data teams need numbers people trust. I build the tests behind them.\n\n" + GOOD.split("\n\n", 1)[1]
+    issues = " | ".join(cls.opening_issues(body, "Reddit, Inc.", "Analytics Engineer"))
+    assert "does not name Reddit" in issues and "does not name the role" in issues
+
+
+def test_one_sentence_opening_is_flagged():
+    body = "I want the Analytics Engineer role at Reddit.\n\n" + GOOD.split("\n\n", 1)[1]
+    assert any("1 sentence" in i for i in cls.opening_issues(body, "Reddit", "Analytics Engineer"))
+
+
+def test_trait_claims_are_flagged():
+    body = GOOD.replace("I build the models", "I am a detail-oriented team player who builds the models")
+    issues = " | ".join(cls.quality_issues(body, "Reddit"))
+    assert '"team player"' in issues and '"detail-oriented"' in issues
+
+
+JD = "Analytics Engineer. Build dbt models in Snowflake for product teams. SQL, Python, data quality."
+VALUES = {"facts": [{"text": "Our mission is to bring community, belonging and empowerment to everyone in the world. "
+                             "We value authenticity and evolving together.", "url": "https://redditinc.com/values",
+                     "own_site": True, "kind": "values"}]}
+
+
+def test_research_is_required_before_a_letter_passes():
+    assert "no company research" in cls.research_issues(GOOD, {"facts": []}, JD, "Reddit")[0]
+    outside_only = {"facts": [{"text": "Reddit mission community belonging", "url": "https://news.example.com/x",
+                               "own_site": False}]}
+    assert "no company research" in cls.research_issues(GOOD, outside_only, JD, "Reddit")[0]
+
+
+def test_letter_built_only_from_the_posting_fails_research_check():
+    assert "nothing from the company's own website" in cls.research_issues(GOOD, VALUES, JD, "Reddit")[0]
+
+
+def test_letter_using_the_companys_own_words_passes():
+    body = GOOD.replace("That is why the Analytics Engineer role",
+                        "Reddit's mission of bringing community and belonging to everyone is why the Analytics Engineer role")
+    assert cls.research_issues(body, VALUES, JD, "Reddit") == []
+
+
+def test_letter_issues_combines_every_check():
+    issues = cls.letter_issues(GOOD, "Reddit", "Analytics Engineer", VALUES, JD)
+    assert issues and all("own website" in i for i in issues)
+    assert cls.letter_issues(GOOD, "Reddit", "Analytics Engineer") == []  # no brief passed: research not required
