@@ -56,6 +56,12 @@ class TestClassifier:
                    "After careful review we have decided to move forward\nwith other candidates for this position.")
         assert kind(raw) == "rejection"
 
+    def test_did_not_select_it_is_a_rejection(self):
+        raw = mail("noreply@hardingcole.com", "Your application to Harding & Cole",
+                   "Thank you for your interest in Harding & Cole. Our hiring team reviewed your application and "
+                   "did not select it for further consideration.")
+        assert kind(raw) == "rejection"
+
     def test_if_sentence_is_not_a_rejection(self):
         raw = mail("no-reply@coderbyte.com", "Assessment from Badgerline Trading",
                    "Please complete the assessment within 7 days. Submissions that don't pass the tests will not move "
@@ -669,6 +675,11 @@ class TestDryRunFixes:
         raw = mail("lakeuni@myworkday.com", "JR104070 BI ETL Data Developer Application",
                    "Thank you for applying. We received your application.", name="Workday Services")
         assert email_classifier.classify(raw).company != "Services"
+
+    def test_workday_at_company_sender_name(self):
+        raw = mail("sqgi@myworkday.com", "Thank you for your Application!",
+                   "We received your application for Machine Learning Engineer II.", name="Workday at S&Q Global")
+        assert email_classifier.classify(raw).company == "S&Q Global"
 
     def test_your_company_assessment(self):
         raw = mail("do-not-reply@criteriacorp.com", "Action needed: Complete your Nine Rest assessment within 2 days",

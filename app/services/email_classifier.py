@@ -85,6 +85,7 @@ REJECTION_PHRASES = (
     "won't be able to invite you", "will not be able to invite you", "unable to invite you", "not able to move forward",
     "won't be able to move forward", "not to move forward with your", "chosen not to move forward", "won't be proceeding",
     "will not be proceeding", "not be proceeding with", "not moving forward with your", "prefer to move forward with",
+    "did not select it for further", "did not select you for", "not select your application",
 )
 # Wording that varies too much for a fixed phrase.
 _REJECTION_RES = (
@@ -288,7 +289,8 @@ def _tidy_name(value: str | None) -> str | None:
     if not value:
         return None
     value = re.sub(r"\s+", " ", value).strip(" \t\"'“”‘’.,!:;-|[]")
-    value = re.sub(r"^(?:the\s+|team at\s+|joining\s+(?:the team at\s+)?)", "", value, flags=re.I)
+    # "Workday at S&P Global" loses "Workday" as a sender label upstream; drop the "at" left behind too.
+    value = re.sub(r"^(?:the\s+|team at\s+|at\s+|joining\s+(?:the team at\s+)?)", "", value, flags=re.I)
     value = re.sub(r"\s+(?:application received|application|careers|jobs|recruiting|talent acquisition)$", "", value, flags=re.I)
     value = re.sub(r"(?:,?\s+(?:inc|llc|ltd|corp|corporation|co)\.?)$", "", value, flags=re.I)
     value = value.strip(" .,!-&")
