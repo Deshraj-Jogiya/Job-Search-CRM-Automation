@@ -21,6 +21,7 @@ from pathlib import Path
 from .company_utils import normalize_company_name
 
 ALERTS_PATH = Path(__file__).resolve().parent.parent / "ingest" / "hiring_alerts.json"
+PRIVATE_ALERTS_PATH = Path(__file__).resolve().parents[2] / "data" / "private" / "hiring_alerts.json"
 DEEP_CUT_PERCENT = 20
 ROLES_PULLED_LIMIT = 2  # two cancelled roles in 120 days is a pattern; one can be a single team's change of plan
 
@@ -42,11 +43,19 @@ STATES = {
 }
 
 
+def load_alerts(path=ALERTS_PATH, private_path=PRIVATE_ALERTS_PATH) -> list[dict]:
+    """The checked-in alerts, plus privately heard ones from a local file that is never committed."""
+    alerts = []
+    for source in (path, private_path):
+        if Path(source).exists():
+            with open(source, encoding="utf-8") as f:
+                alerts += json.load(f)["alerts"]
+    return alerts
+
+
 @lru_cache(maxsize=1)
 def _alerts_by_name() -> dict:
-    with open(ALERTS_PATH, encoding="utf-8") as f:
-        alerts = json.load(f)["alerts"]
-    return {normalize_company_name(name): alert for alert in alerts for name in alert["names"]}
+    return {normalize_company_name(name): alert for alert in load_alerts() for name in alert["names"]}
 
 
 def alert_for_name(name: str, today: date | None = None) -> dict | None:

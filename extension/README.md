@@ -89,3 +89,8 @@ shared backend or multi-tenant risk here to worry about.
 Matches the rest of this app's hard rule: this extension fills fields,
 it never clicks a submit/apply button. You always review and submit
 yourself.
+
+## Names in comments
+
+Employer names in code comments and tests (Fleetco, Rideco and similar) are placeholders. The form behavior they describe was seen on real
+pages.

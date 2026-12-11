@@ -43,3 +43,6 @@ data/raw/
 # meaningful only against whatever real government data files THIS
 # deployment has actually loaded, not portable config to share.
 data/column_mappings.yaml
+
+# Employer notes heard privately (hiring_signal.py), never part of the public repo
+data/private/

@@ -5,7 +5,6 @@ application record. See services/hiring_signal.py for how they are weighed."""
 import csv
 import html
 import io
-import json
 import re
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -17,18 +16,17 @@ from sqlalchemy.orm import Session
 from ..database import utcnow
 from ..models import Company, CompanyBoardSnapshot, HiringEvidence, JobApplication, JobPosting
 from ..services.company_utils import normalize_company_name
-from ..services.hiring_signal import ALERTS_PATH
+from ..services.hiring_signal import ALERTS_PATH, PRIVATE_ALERTS_PATH, load_alerts
 from ..services.sources.keyword_matching import get_active_location_exclusions, location_eligible_for_scoring
 from .sponsors import _file_keys_for, _index, log_activity
 
 DATA_TITLE = re.compile(r"\bdata\b(?! cent| convert)|machine learning|\bml\b|\bai\b|analytics|business intelligence", re.IGNORECASE)
 
 
-def apply_hiring_alerts(db: Session, path=ALERTS_PATH) -> dict:
+def apply_hiring_alerts(db: Session, path=ALERTS_PATH, private_path=PRIVATE_ALERTS_PATH) -> dict:
     """Replaces every company's hiring alert with what the hand-checked list says. Listed employers Career Pilot does not track
     yet are still found by name in job and networking runs."""
-    with open(path, encoding="utf-8") as f:
-        alerts = json.load(f)["alerts"]
+    alerts = load_alerts(path, private_path)
     by_name: dict[str, list[Company]] = {}
     for company in db.query(Company).all():
         company.hiring_alert_kind = company.hiring_alert_scope = company.hiring_alert_percent = None

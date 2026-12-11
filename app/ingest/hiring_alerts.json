@@ -1,6 +1,6 @@
 {
   "_checked": "2026-11-06. Public freeze trackers exist (ShouldApply, AfterLayoff) but go stale, so they are one input, marked evidence 'tracker'. Also read: Intellizence, Inside Higher Ed monthly cuts, Chronicle campus finance, Becker's and Fierce Healthcare trackers, company news, state WARN listings. Re-check monthly (SETUP.md 3c).",
-  "_kinds": "freeze = hiring stopped; tracker = a public tracker lists it as frozen, not confirmed; layoff = job cuts; warn = a state WARN notice. scope: company or part (only some groups). evidence: insider, confirmed, reported, tracker. An alert stops counting after 'until'.",
+  "_kinds": "freeze = hiring stopped; tracker = a public tracker lists it as frozen, not confirmed; layoff = job cuts; warn = a state WARN notice. scope: company or part (only some groups). evidence: insider, confirmed, reported, tracker. An alert stops counting after 'until'. Notes heard privately go in data/private/hiring_alerts.json, never here.",
   "alerts": [
     {
       "names": [

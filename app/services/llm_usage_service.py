@@ -69,8 +69,8 @@ def last_24h_spend_usd(db: Session) -> float:
 
 def spend_cap_exceeded(db: Session) -> bool:
     """Real incident, 2026-09-18: nothing checked a running spend total
-    against a limit before the next paid call -- many times the estimate burned in 24h
-   . Checked at every real, metered-API call
+    against a limit before the next paid call -- many times the estimate burned in 24h.
+    Checked at every real, metered-API call
     site right before it would spend more money (confirmation_service's
     scoring/tailoring loop, extension_service's real-time add-job path),
     never after. GlobalSettings.daily_llm_spend_cap_usd is nullable --

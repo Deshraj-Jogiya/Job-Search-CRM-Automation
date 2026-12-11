@@ -93,7 +93,7 @@ def find_fillable_application(db: Session, current_url: str) -> JobApplication |
     a genuinely dangerous class of bug for exactly the kind of tool this
     is. Fixed by also requiring the first real path segment (the
     employer's own slug in every one of these ATS URL shapes --
-    /screenco/jobs/..., /quantum/..., /hack-the-box-ltd/...) to match, not
+    /screenco/jobs/..., /quantum/..., /cyberco-ltd/...) to match, not
     just the shared domain. Recruitee-style per-company subdomains
     (already hostname-distinct) are unaffected since their hostname
     alone already disambiguated correctly."""

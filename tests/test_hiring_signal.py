@@ -56,12 +56,12 @@ def test_similar_names_do_not_pick_up_another_companys_alert():
 
 
 def test_an_alert_stops_counting_after_its_end_date():
-    assert alert_for_name("Microchip Technology Inc.", today=date(2026, 11, 6))["kind"] == "freeze"
-    assert alert_for_name("Microchip Technology Inc.", today=date(2027, 6, 1)) is None
+    assert alert_for_name("Oracle", today=date(2026, 11, 6))["kind"] == "freeze"
+    assert alert_for_name("Oracle", today=date(2027, 6, 1)) is None
 
 
 def test_an_untracked_company_still_gets_its_alert():
-    assert for_name("Microchip Technology", None, today=date(2026, 11, 6))["state"] == "part_frozen"
+    assert for_name("Oracle", None, today=date(2026, 11, 6))["state"] == "part_frozen"
     assert for_name("Rutgers University", None, today=date(2026, 11, 6))["state"] == "frozen"
     assert for_name("Some Unlisted Startup", None)["state"] == "unknown"
 
@@ -82,7 +82,7 @@ def test_apply_flags_tracked_companies_and_clears_old_alerts(db, tmp_path):
     path = tmp_path / "alerts.json"
     path.write_text(json.dumps({"alerts": [{"names": ["Amazon"], "kind": "layoff", "scope": "part", "note": "cuts", "percent": 5,
                                             "until": "2099-01-01", "source": "https://example.com"}]}), encoding="utf-8")
-    result = apply_hiring_alerts(db, path)
+    result = apply_hiring_alerts(db, path, tmp_path / "none.json")
     assert result["companies_flagged"] == ["Amazon (layoff)"]
     assert amazon.hiring_alert == "cuts" and freight.hiring_alert is None and stale.hiring_alert is None
     assert for_company(amazon)["state"] == "part_cuts"
@@ -137,7 +137,7 @@ def test_sponsors_page_shows_the_signal_and_filters_on_new_data_roles(db):
 @pytest.mark.parametrize("args,trend", [
     (dict(total_3m=-68), "falling"),  # Mayo Clinic
     (dict(total_3m=120, tech_3m=-11, tech_6m=-65), "falling"),  # PayPal: the total hides engineering
-    (dict(total_3m=4, tech_3m=11, tech_6m=4), "rising"),  # Microchip
+    (dict(total_3m=4, tech_3m=11, tech_6m=4), "rising"),
     (dict(total_3m=-10, tech_3m=-4, tech_6m=25), "flat"),  # Twilio
     (dict(), None),
 ])
@@ -201,3 +201,15 @@ def test_evidence_line_shows_what_was_measured(db):
     company = _company(db, "Measured Co", li_openings=749, li_openings_3m_pct=4, li_tech_openings_3m_pct=11, linkedin_data_new_30d=3)
     line = for_company(company)["board"]
     assert "LinkedIn openings 749 (+4% in 3 months, engineering or IT +11%)" in line and "3 data roles on LinkedIn" in line
+
+
+def test_private_alerts_are_added_and_never_checked_in(tmp_path):
+    from pathlib import Path
+
+    from app.services.hiring_signal import load_alerts
+
+    private = tmp_path / "private.json"
+    private.write_text(json.dumps({"alerts": [{"names": ["Quiet Co"]}]}), encoding="utf-8")
+    assert {"names": ["Quiet Co"]} in load_alerts(private_path=private)
+    assert all(a["evidence"] != "insider" for a in json.load(open(ALERTS_PATH, encoding="utf-8"))["alerts"])
+    assert "data/private/" in (Path(__file__).resolve().parent.parent / ".gitignore").read_text(encoding="utf-8")

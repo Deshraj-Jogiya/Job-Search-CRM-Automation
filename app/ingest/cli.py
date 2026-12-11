@@ -97,7 +97,7 @@ def market_skills(db, top: int = 40, out: str | None = None) -> dict:
         "target_roles": demand["target_roles"],
         "skills": [{"term": s["term"], "share": s["share"], "evidence": s["level"]} for s in demand["skills"]],
     }
-    # The postings still waiting on right now: their recruiters and hiring managers are the readers a post can actually help with,
+    # The postings still waiting for an answer: their recruiters and hiring managers are the readers a post can actually help with,
     # so the post picker weights the skills these postings ask for.
     pipeline = upgrade_service.pipeline_demand(db, profile, [s["term"] for s in result["skills"]])
     result["pipeline_postings"] = pipeline["postings"]
