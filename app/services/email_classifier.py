@@ -53,6 +53,14 @@ NOISE_DOMAINS = (
     "glassdoor.com", "ziprecruiter.com", "dice.com", "wellfound.com", "joinhandshake.com", "handshake.com",
     "usajobs.gov", "nurture.icims.com", "alert.jobs", "aubank.in", "reebok.com",
 )
+# Shop, delivery and bank-alert mail from companies that are also employers. Their recruiters write from other
+# addresses at the same company, so these are matched exactly (or by mail-only subdomain), never by the whole domain.
+NOISE_SENDERS = frozenset((
+    "store-news@amazon.com", "amazonlockers@amazon.com", "order-update@amazon.com", "shipment-tracking@amazon.com",
+    "auto-confirm@amazon.com", "return@amazon.com", "no-reply@amazon.com", "digital-no-reply@amazon.com",
+    "account-update@amazon.com",
+))
+NOISE_MAIL_DOMAINS = ("business.amazon.com", "health.amazon.com", "account.chime.com")
 # Career-site account mail: one-time codes, password resets, account verification. Never a status change, and stored
 # with no excerpt, since the text carries the codes.
 ACCOUNT_RE = re.compile(r"\b(password|passcode|one-time|security code|access code|verification code|verify your|"
@@ -236,7 +244,8 @@ def is_ats_sender(raw: RawEmail) -> bool:
 
 
 def is_noise_sender(raw: RawEmail) -> bool:
-    return domain_matches(raw.sender_domain, NOISE_DOMAINS)
+    return (raw.sender_email.lower() in NOISE_SENDERS
+            or domain_matches(raw.sender_domain, NOISE_DOMAINS + NOISE_MAIL_DOMAINS))
 
 
 def is_person(raw: RawEmail) -> bool:

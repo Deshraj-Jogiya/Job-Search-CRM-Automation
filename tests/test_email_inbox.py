@@ -95,6 +95,18 @@ class TestClassifier:
         raw = mail("alerts@capitalone.com", "We are pleased to inform you", "Your payment was received.")
         assert kind(raw) == "ignore"
 
+    def test_shop_and_bank_alerts_from_a_tracked_employer_are_noise(self):
+        for sender in ("store-news@amazon.com", "amazonlockers@amazon.com", "hello@email.health.amazon.com",
+                       "alerts@account.chime.com"):
+            raw = mail(sender, "Your package is ready", "Please schedule a time for your pickup interview.")
+            assert kind(raw, tracked_company_sender=True) == "ignore", sender
+
+    def test_job_mail_from_the_same_employers_is_still_read(self):
+        assert kind(mail("noreply@mail.amazon.jobs", "Thank you for Applying to Amazon!",
+                         "Thank you for applying to Amazon."), tracked_company_sender=True) == "confirmation"
+        assert kind(mail("alex.morgan@amazon.com", "Hello", "Nice talking with you."),
+                    tracked_company_sender=True) == "reply"
+
     def test_assessment_company_from_invitation_line(self):
         raw = mail("no-reply@coderbyte.com", "You have a new assessment",
                    "Hi, Quarry Labs has invited you to complete a coding assessment for the Data Engineer role.")
