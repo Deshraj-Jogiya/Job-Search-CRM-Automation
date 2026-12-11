@@ -366,9 +366,9 @@ def get_active_prep(db: Session, variant_id: int) -> tuple[ProfileInterviewPrep 
 #      missed (a restart, a failed attempt), with a cooldown after a failure so a
 #      credit problem does not retry every hour;
 #   3. a Refresh button on the page, which ignores the cooldown.
-# One setting (GlobalSettings.profile_prep_auto_refresh) switches paths 1 and 2
-# off; the button always works. Nothing here is gated by automation_enabled: that
-# is the job-hunting kill switch, and this is one call per profile change.
+# Paths 1 and 2 make a paid AI call nobody clicked, so they run only while
+# automation is on, and GlobalSettings.profile_prep_auto_refresh can switch them
+# off on their own. The button always works.
 # ---------------------------------------------------------------------------
 
 DEBOUNCE_SECONDS = 90
@@ -386,6 +386,11 @@ def _env_allows_auto() -> bool:
 
 def auto_refresh_enabled(db: Session) -> bool:
     return _env_allows_auto() and bool(get_or_create_settings(db).profile_prep_auto_refresh)
+
+
+def automatic_runs_allowed(db: Session) -> bool:
+    """A paid run nobody clicked: needs its own switch and the main automation switch."""
+    return auto_refresh_enabled(db) and bool(get_or_create_settings(db).automation_enabled)
 
 
 def status(db: Session) -> dict:
@@ -451,6 +456,8 @@ def catch_up(db: Session) -> str:
     still cooling down. Returns what it did, for the log and tests."""
     if not auto_refresh_enabled(db):
         return "auto refresh off"
+    if not automatic_runs_allowed(db):
+        return "automation off"
     try:
         st = status(db)
     except ProfilePrepServiceError:
@@ -486,7 +493,7 @@ def schedule_refresh_after_profile_change() -> None:
     def _fire():
         db = SessionLocal()
         try:
-            if auto_refresh_enabled(db):
+            if automatic_runs_allowed(db):
                 run_generation("profile_changed")
         finally:
             db.close()

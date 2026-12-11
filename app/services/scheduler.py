@@ -115,9 +115,8 @@ def _activity_log_retention_tick() -> None:
 
 
 def _profile_prep_tick() -> None:
-    # Deliberately not gated by automation_enabled (the job-hunting kill switch): this is one small LLM
-    # call per profile change, switched by its own profile_prep_auto_refresh setting and bounded by the
-    # daily spend cap like every other call. It makes sure the profile-level interview prep exists for a
+    # catch_up() itself does nothing while automation is off, since it makes a paid call nobody clicked. It
+    # is also switched by its own profile_prep_auto_refresh setting and bounded by the daily spend cap. It makes sure the profile-level interview prep exists for a
     # profile that was already in place, and recovers after a restart or a failed attempt.
     _run_isolated("profile interview prep catch-up", profile_prep_service.catch_up)
 

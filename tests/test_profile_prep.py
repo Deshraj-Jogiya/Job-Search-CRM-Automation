@@ -444,3 +444,13 @@ def test_page_renders_the_general_sections_when_present(db):
                  "Design a daily pipeline.", "Story bank", "Acme pipeline", "Notice period?", "Your references",
                  "Read the role track.", "What are the next rounds?"):
         assert text in html
+
+
+def test_no_paid_run_starts_by_itself_while_automation_is_off(db, settings, auto_on):
+    make_variant(db, content=PROFILE)
+    settings.automation_enabled = False
+    db.commit()
+    with patch.object(profile_prep_service, "_draft_answers", lambda p, s: pytest.fail("made a paid call")):
+        assert profile_prep_service.catch_up(db) == "automation off"
+        assert profile_prep_service.automatic_runs_allowed(db) is False
+    assert db.query(models.ProfileInterviewPrep).count() == 0
