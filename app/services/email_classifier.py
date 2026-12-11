@@ -86,6 +86,7 @@ REJECTION_PHRASES = (
     "won't be able to move forward", "not to move forward with your", "chosen not to move forward", "won't be proceeding",
     "will not be proceeding", "not be proceeding with", "not moving forward with your", "prefer to move forward with",
     "did not select it for further", "did not select you for", "not select your application",
+    "pursue other applicants", "pursuing other applicants", "with other applicants", "pursue another applicant",
 )
 # Wording that varies too much for a fixed phrase.
 _REJECTION_RES = (
@@ -141,7 +142,8 @@ _UNFINISHED_RE = re.compile(
     re.I)
 _SENTENCE_SPLIT_RE = re.compile(r"(?<=[.!?])\s+")
 # A rejection phrase inside "if you don't complete it by Friday we will not move forward" is a condition, not a decision.
-_IF_RE = re.compile(r"\b(if|unless|should you|in the event|otherwise|submissions that|those who|anyone who|candidates who)\b", re.I)
+_IF_RE = re.compile(r"\b(if|unless|should you|in the event|otherwise|submissions that|those who|anyone who|candidates who|"
+                    r"once (?:the|a|that|this) (?:position|role|job|posting|requisition))\b", re.I)
 _STATUS_LEAD_RE = re.compile(r"^(?:re:\s*|fwd?:\s*)?(?:update|updates|thank|thanks|regarding|your|status|important|news|"
                              r"application|follow|got it|we|action|next|keep|recent|congrat)\b", re.I)
 

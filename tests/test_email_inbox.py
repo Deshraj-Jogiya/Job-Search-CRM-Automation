@@ -950,3 +950,20 @@ def test_thank_you_for_completing_your_application_is_a_confirmation():
                "Dear Alex, Thank you for completing your application with Parkterra Travel Collection! Your "
                "application is for the Analytics Engineer position.")
     assert kind(raw) == "confirmation"
+
+
+def test_pursue_other_applicants_is_a_rejection():
+    """A real rejection that says "applicants" instead of "candidates" was read as a confirmation."""
+    raw = mail("recruiting@acme.com", "Thank you for your interest in Acme",
+               "Thank you for your interest in Acme. We have had the opportunity to review your application and at "
+               "this time we have decided to pursue other applicants more closely aligned to the hiring need.")
+    assert kind(raw, tracked_company_sender=True) == "rejection"
+
+
+def test_postings_removed_once_the_position_closes_is_not_a_rejection():
+    """A real confirmation with general wording about closed postings."""
+    raw = mail("acme.hr@adp.com", "Thank You for Your Application to Acme Utilities",
+               "We have received your application, and it is currently under review. If a position is still listed on our "
+               "Careers page, it remains open and has not yet been filled. Job postings are removed once the position is "
+               "no longer available. If you are selected, a member of our team will reach out to you.")
+    assert kind(raw) == "confirmation"
