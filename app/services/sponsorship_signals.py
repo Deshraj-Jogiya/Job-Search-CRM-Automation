@@ -27,6 +27,12 @@ top in queue_service.py, not something this module does.
 
 import re
 
+# Words between the verb and "sponsorship", unless they show it isn't about a visa ("do not offer event sponsorship").
+_BETWEEN = (r"(?:(?!events?\b|conferences?\b|corporate\b|brands?\b|sports?\b|marketing\b|teams?\b|community\b|we\b|but\b|however\b)"
+            r"(?:u\.s\.|[\w'’-]+)[ /,-]+){0,5}")
+# "does not consider sponsorship needs when reviewing" is neutral, not a refusal.
+_NOT_A_REFUSAL = r"(?! (?:status|needs?|requirements?|fees?|costs?|of events?|requests? for events?))"
+
 # Each entry blocks the posting when matched -- these are JD statements
 # that a candidate needing sponsorship should never even see in an
 # active queue. "Wins" over a positive signal at the GATING layer
@@ -45,7 +51,10 @@ _NEGATIVE_PATTERNS = [
     (r"\bdoes not sponsor\b", "does not sponsor"),
     (r"\bdo not sponsor\b", "do not sponsor"),
     (r"\bwithout sponsorship\b", "without sponsorship"),
-    (r"\bnot (?:open to|eligible for|offering|offer|providing|provide) (?:\w+ ){0,3}sponsorship\b", "not open to sponsorship"),
+    (
+        rf"\bnot (?:open to|eligible for|offering|offer|providing|provide) {_BETWEEN}sponsorship\b{_NOT_A_REFUSAL}",
+        "not open to sponsorship",
+    ),
     (r"\bsponsorship (?:is |will )?not (?:be )?(?:available|offered|provided)\b", "sponsorship not available"),
     (r"\bwithout (?:the )?need for (?:\w+ ){0,3}sponsorship\b", "without the need for sponsorship"),
     (
@@ -62,6 +71,25 @@ _NEGATIVE_PATTERNS = [
     (r"\bc2c\b", "C2C"),
     (r"\bcorp[- ]to[- ]corp\b", "corp-to-corp"),
     (r"\bw2 only,? no sponsorship\b", "W2 only, no sponsorship"),
+    # "We are unable to offer sponsorship, including STEM-OPT and H-1B" (a live posting, 2026-12) matched
+    # nothing above: "unable to sponsor" needs the verb right after "to".
+    (
+        r"\b(?:unable to|not able to|cannot|can ?not|can['’]t|do not|does not|don['’]t|doesn['’]t|will not|won['’]t) "
+        rf"(?:offer|provide|support|consider) {_BETWEEN}sponsorship\b{_NOT_A_REFUSAL}",
+        "unable to offer sponsorship",
+    ),
+    # "No sponsorship fee is charged" and "no sponsorship required" say nothing about refusing, so the bare phrase
+    # counts only when the line ends there or says it isn't available.
+    (
+        r"\bno sponsorship\b(?=\s*(?:[.;!)\n]|$|(?:is |will be )?(?:available|offered|provided|possible)\b"
+        r"|(?:is |will be )?(?:for|at) (?:this|the) (?:role|position|job|time)\b))",
+        "no sponsorship",
+    ),
+    (
+        r"\b(?:unable to|does not|do not|will not|cannot) (?:participate in|support|accept|offer) "
+        r"(?:the )?(?:(?:f-?1|cpt|opt)(?:,| or| and|/)+ ?)*stem[- ]?opt\b",
+        "no STEM OPT",
+    ),
 ]
 
 # A real, explicit positive statement about sponsorship -- not just any

@@ -124,3 +124,33 @@ def test_real_refusal_wordings_found_on_live_postings_block():
         "Individuals with temporary visas or who need sponsorship for work authorization now or in the future, are not eligible for hire.",
     ):
         assert detect_sponsorship_signals(line)["sponsorship_blocked"], line
+
+
+def test_unable_to_offer_sponsorship_including_stem_opt_blocks():
+    """A live posting's exact line (2026-12) passed as a positive signal because it names H-1B."""
+    for line in (
+        "We are unable to offer sponsorship, including STEM-OPT and H-1B.",
+        "The company cannot provide visa sponsorship for this role.",
+        "No sponsorship is available for this position.",
+        "The company is unable to provide or assume sponsorship for an employment visa now or in the future.",
+        "This position is not eligible for Acme immigration sponsorship.",
+        "This position is not eligible for new H-1B visa sponsorship by Acme.",
+        "We do not participate in STEM OPT.",
+    ):
+        assert detect_sponsorship_signals(line)["sponsorship_blocked"], line
+
+
+def test_no_sponsorship_required_is_not_a_block():
+    assert not detect_sponsorship_signals("No sponsorship required for this contract.")["sponsorship_blocked"]
+
+
+def test_sponsorship_lines_that_are_not_refusals_do_not_block():
+    for line in (
+        "We offer H-1B sponsorship. No sponsorship fee is charged to the employee.",
+        "We do not offer conference sponsorship packages through this team.",
+        "The committee cannot support sponsorship requests for events.",
+        "We do not offer relocation. We provide visa sponsorship.",
+        "We do not offer relocation, but we provide visa sponsorship.",
+        "We do not consider sponsorship status when reviewing applications.",
+    ):
+        assert not detect_sponsorship_signals(line)["sponsorship_blocked"], line

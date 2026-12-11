@@ -24,7 +24,8 @@ from sqlalchemy.orm import Session
 
 from . import cover_letter_service, document_render_service, page_fit_service
 from .autofill.common_answers import is_referral_source_question, mechanical_common_answer, referral_source_answer
-from .intake_service import get_or_create_company
+from .intake_service import _detect_eligibility_flags as detect_eligibility_flags, get_or_create_company
+from .sponsorship_signals import detect_sponsorship_signals
 from .matching_service import MatchingServiceError, get_profile_content_for_application
 from .profile_service import profile_completeness_warnings
 from ..database import utcnow
@@ -773,6 +774,9 @@ def add_job_from_page(db: Session, url: str, job_title: str, company_name: str, 
                 return existing_application  # already added from this exact URL -- never create a duplicate
 
     company = get_or_create_company(db, company_name)
+    # Same sponsorship and eligibility checks every polled posting gets in intake_service; a hand-added
+    # posting used to skip them, so a "we cannot sponsor" job went on to be tailored.
+    signals = detect_sponsorship_signals(job_description)
     posting = JobPosting(
         company_id=company.id,
         company_name_raw=company_name,
@@ -782,6 +786,11 @@ def add_job_from_page(db: Session, url: str, job_title: str, company_name: str, 
         source="manual",
         first_seen_at=utcnow(),
         last_seen_at=utcnow(),
+        eligibility_flag_reason=detect_eligibility_flags(job_description),
+        sponsorship_blocked=signals["sponsorship_blocked"],
+        sponsorship_signal=signals["sponsorship_signal"],
+        worksite_ambiguous=signals["worksite_ambiguous"],
+        signal_matches=signals["signal_matches"],
     )
     db.add(posting)
     db.commit()
@@ -827,6 +836,11 @@ def score_and_tailor_new_application(db: Session, application_id: int) -> None:
             "Daily LLM spend cap reached -- scoring/tailoring paused until it resets. "
             "Raise or disable the cap in Settings if this was expected."
         )
+
+    application = db.query(JobApplication).filter(JobApplication.id == application_id).first()
+    if application and application.posting.sponsorship_blocked:
+        reasons = "; ".join((application.posting.signal_matches or {}).get("blocked", []))
+        raise ExtensionServiceError(f"Added, but not tailored: the posting says it can't sponsor ({reasons}).")
 
     matching_service.score_application(db, application_id)
     tailoring_service.tailor_application(db, application_id)

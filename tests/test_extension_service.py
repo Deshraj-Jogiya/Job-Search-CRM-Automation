@@ -925,6 +925,28 @@ class TestAddJobFromPage:
 
         assert first.id == second.id
 
+    def test_a_hand_added_posting_gets_the_same_sponsorship_check(self, db, settings):
+        application = extension_service.add_job_from_page(
+            db, "https://example.com/careers/9", "Analytics Engineer", "Acme Analytics",
+            "Build dbt models. We are unable to offer sponsorship, including STEM-OPT and H-1B.",
+        )
+
+        assert application.posting.sponsorship_blocked is True
+        assert "unable to offer sponsorship" in application.posting.signal_matches["blocked"]
+
+    def test_a_blocked_posting_is_never_tailored(self, db, settings, monkeypatch):
+        import pytest
+        from app.services import tailoring_service
+
+        application = extension_service.add_job_from_page(
+            db, "https://example.com/careers/10", "Analytics Engineer", "Acme Analytics",
+            "Build dbt models. We are unable to offer sponsorship, including STEM-OPT and H-1B.",
+        )
+        monkeypatch.setattr(tailoring_service, "tailor_application", lambda *a, **k: pytest.fail("tailored"))
+
+        with pytest.raises(extension_service.ExtensionServiceError, match="can't sponsor"):
+            extension_service.score_and_tailor_new_application(db, application.id)
+
     def test_rejects_a_page_with_no_real_job_title(self, db, settings):
         import pytest
 
