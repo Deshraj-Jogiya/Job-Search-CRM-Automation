@@ -21,7 +21,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from sqlalchemy.orm import Session, joinedload
+from sqlalchemy.orm import Session, joinedload, load_only
 
 from ..models import Company, JobApplication, JobPosting, OutreachMessage
 from .company_utils import normalize_company_name, normalize_title
@@ -75,6 +75,11 @@ def title_similarity(a: str | None, b: str | None) -> float:
     return len(wa & wb) / len(wa | wb)
 
 
+_COMPANY_INDEX_COLUMNS = (Company.id, Company.name, Company.normalized_name, Company.greenhouse_slug, Company.lever_slug,
+                          Company.ashby_slug, Company.workable_slug, Company.smartrecruiters_slug, Company.workday_board,
+                          Company.website_domain)
+
+
 class CompanyIndex:
     """Companies that have applications, keyed every way an email might name them. Built once per sync."""
 
@@ -83,15 +88,22 @@ class CompanyIndex:
         self.domains: dict[str, set[int]] = {}
         self.apps_by_company: dict[int, list[JobApplication]] = {}
         self.raw_names: dict[str, set[int]] = {}  # posting name compact -> application ids (postings with no company)
+        # Only the small columns matching uses: a posting's description is several KB and this index is built on every
+        # email check, so loading whole rows sent gigabytes a day out of the hosted database (Dec 2026 egress restriction).
         apps = (db.query(JobApplication).join(JobPosting)
-                .options(joinedload(JobApplication.posting).joinedload(JobPosting.company)).all())
+                .options(load_only(JobApplication.id, JobApplication.status, JobApplication.posting_id),
+                         joinedload(JobApplication.posting).load_only(
+                             JobPosting.id, JobPosting.company_id, JobPosting.company_name_raw, JobPosting.job_title,
+                             JobPosting.external_id, JobPosting.job_url)
+                         .joinedload(JobPosting.company).load_only(*_COMPANY_INDEX_COLUMNS)).all())
         for app in apps:
             company = app.posting.company
             if company is None:
                 self.raw_names.setdefault(compact(app.posting.company_name_raw), set()).add(app.id)
                 continue
             self.apps_by_company.setdefault(company.id, []).append(app)
-        for company in db.query(Company).filter(Company.id.in_(list(self.apps_by_company))).all() if self.apps_by_company else []:
+        companies = {a.posting.company.id: a.posting.company for a in apps if a.posting.company is not None}
+        for company in companies.values():
             names = {company.name, company.normalized_name}
             names |= {a.posting.company_name_raw for a in self.apps_by_company[company.id]}
             for name in names:
@@ -110,7 +122,7 @@ class CompanyIndex:
                 if len(label) >= 3:
                     self.keys.setdefault(label, set()).add(company.id)
         self.words = {}
-        for company in db.query(Company).filter(Company.id.in_(list(self.apps_by_company))).all() if self.apps_by_company else []:
+        for company in companies.values():
             for name in {company.name} | {a.posting.company_name_raw for a in self.apps_by_company[company.id]}:
                 w = _name_words(name)
                 if w:

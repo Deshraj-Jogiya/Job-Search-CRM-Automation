@@ -28,7 +28,7 @@ from ..app_mode import is_showcase_mode
 from ..database import SessionLocal
 from ..models import get_or_create_settings
 from . import (
-    backup_service, confirmation_service, demo_seed_service, email_sync_service, intake_service, notification_service, profile_prep_service,
+    backup_service, confirmation_service, egress_watch_service, demo_seed_service, email_sync_service, intake_service, notification_service, profile_prep_service,
     trend_research_service, upgrade_service,
 )
 from .activity_logger import log_activity, sweep_activity_log_retention
@@ -150,6 +150,11 @@ def _email_sync_tick() -> None:
     _run_isolated("email check", email_sync_service.run_if_enabled)
 
 
+def _egress_watch_tick() -> None:
+    # Not gated by automation_enabled: free and read-only, and the email check and backups keep reading while it is off.
+    _run_isolated("database egress watch", egress_watch_service.check)
+
+
 def _demo_reset_tick() -> None:
     # Showcase only: visitors share one database, so it goes back to the sample search once a day.
     _run_isolated("demo data reset", demo_seed_service.reset_demo_data)
@@ -186,6 +191,8 @@ def start_scheduler() -> None:
                 _email_sync_tick, trigger="interval", minutes=email_sync_service.SYNC_EVERY_MINUTES, name="email_check",
                 max_instances=1, next_run_time=datetime.now() + timedelta(minutes=3),
             )
+        scheduler.add_job(_egress_watch_tick, trigger="interval", hours=24, name="egress_watch", max_instances=1,
+                          next_run_time=datetime.now() + timedelta(minutes=5))
         if is_showcase_mode():
             scheduler.add_job(_demo_reset_tick, trigger="interval", hours=24, name="demo_data_reset", max_instances=1)
         scheduler.start()

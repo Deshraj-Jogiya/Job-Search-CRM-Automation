@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Callable
 
+from sqlalchemy import or_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -77,6 +78,30 @@ def _wants(owner: str, index: email_matcher.CompanyIndex, people: dict) -> Calla
     return wants
 
 
+class _LazyIndex:
+    """The company index, built on first use and then reused for the rest of the check."""
+
+    def __init__(self, db: Session):
+        self._db, self._index = db, None
+
+    def get(self) -> email_matcher.CompanyIndex:
+        if self._index is None:
+            self._index = email_matcher.CompanyIndex(self._db)
+        return self._index
+
+    def companies_for_domain(self, domain: str) -> set[int]:
+        return self.get().companies_for_domain(domain)
+
+
+def _applications_changed_since(db: Session, when) -> bool:
+    if when is None:
+        return True
+    # A new application, or one whose status moved, can turn a waiting "choose" email into one clear match.
+    moved = [JobApplication.created_at, JobApplication.applied_at, JobApplication.rejected_at, JobApplication.not_selected_at,
+             JobApplication.interviewing_at, JobApplication.offer_at, JobApplication.skipped_at]
+    return db.query(JobApplication.id).filter(or_(*[c > when for c in moved])).first() is not None
+
+
 def _excerpt(raw: RawEmail, cls: email_classifier.Classification) -> str | None:
     """A short window around the phrase that decided the kind, so the inbox can show why. None for account mail."""
     if cls.account_mail:
@@ -90,9 +115,10 @@ def _excerpt(raw: RawEmail, cls: email_classifier.Classification) -> str | None:
     return ("..." if start else "") + text[start:start + EXCERPT_CHARS] + ("..." if start + EXCERPT_CHARS < len(text) else "")
 
 
-def ingest(db: Session, emails: list[RawEmail]) -> dict:
-    """Sort, match and store emails not seen before. Separate from the mailbox read so tests and the demo can feed it."""
-    index = email_matcher.CompanyIndex(db)
+def ingest(db: Session, emails: list[RawEmail], index: email_matcher.CompanyIndex | None = None) -> dict:
+    """Sort, match and store emails not seen before. Separate from the mailbox read so tests and the demo can feed it.
+    One index serves the whole run: status changes made here land on the same session objects it holds."""
+    index = index if index is not None else email_matcher.CompanyIndex(db)
     people = email_matcher.known_people(db)
     seen = {m for (m,) in db.query(EmailMessage.message_id).filter(
         EmailMessage.message_id.in_([e.message_id for e in emails])).all()} if emails else set()
@@ -136,7 +162,7 @@ def ingest(db: Session, emails: list[RawEmail]) -> dict:
     # other application marked Not Selected leaves one sent), can turn a "choose" into one clear match.
     auto = 0
     for _ in range(3):
-        rematch_pending(db)
+        rematch_pending(db, index)
         step = auto_accept_confirmations(db)
         auto += step
         if not step:
@@ -283,7 +309,7 @@ def _run_sync(db: Session, connect, force: bool) -> dict:
         return {"skipped": "email reading is switched off"}
     if not email_reader_service.is_configured():
         raise EmailSyncError("Email reading isn't set up: IMAP_HOST, IMAP_USER and IMAP_PASSWORD are needed in .env.")
-    index = email_matcher.CompanyIndex(db)
+    index = _LazyIndex(db)  # built only if a new message needs it
     people = email_matcher.known_people(db)
     lookback = settings.email_sync_lookback_days or 60
     try:
@@ -295,8 +321,14 @@ def _run_sync(db: Session, connect, force: bool) -> dict:
         settings.email_sync_last_run_at = utcnow()
         db.commit()
         raise EmailSyncError(str(e)) from e
+    if not emails and not _applications_changed_since(db, settings.email_sync_last_run_at):
+        # Nothing new to read and nothing new to match waiting emails against: the check costs two tiny queries.
+        settings.email_sync_last_uid, settings.email_sync_uidvalidity = highest or settings.email_sync_last_uid, validity or None
+        settings.email_sync_last_run_at, settings.email_sync_last_error = utcnow(), None
+        db.commit()
+        return {"read": 0, "stored": 0, "suggested": 0, "noted": 0, "ignored": 0, "auto_applied": 0}
     try:
-        counts = ingest(db, emails)
+        counts = ingest(db, emails, index.get())
     except IntegrityError:
         # Another process stored the same message first (a second app worker); the next run picks up the rest.
         db.rollback()
@@ -528,9 +560,9 @@ def add_to_crm(db: Session, email_id: int, company: str, role: str) -> JobApplic
     return app
 
 
-def rematch_pending(db: Session) -> int:
+def rematch_pending(db: Session, index: email_matcher.CompanyIndex | None = None) -> int:
     """Run matching again for waiting emails with no clear application (after one was added, say)."""
-    index = email_matcher.CompanyIndex(db)
+    index = index if index is not None else email_matcher.CompanyIndex(db)
     people = email_matcher.known_people(db)
     changed = 0
     for row in db.query(EmailMessage).filter(EmailMessage.state == "pending", EmailMessage.match_state != "matched").all():
