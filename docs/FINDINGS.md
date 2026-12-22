@@ -64,3 +64,29 @@ text, and invented degrees or certificates.
 **Skills shown:** adversarial testing, pytest, mechanical guardrails around LLM output.
 
 **Source:** `tests/test_tailoring_adversarial.py` (findings 1-4 in its docstring), `docs/decisions/0002-non-llm-fabrication-guardrail.md`.
+
+## How much H-1B history does exact-name matching miss?
+
+**How it was tested.** `python -m app.ingest.match_report data/raw/uscis/h1b_hub_fy2024_2026.csv` reruns the sponsor loader's
+name matching, read-only, for the 2,429 tracked employers against the 95,735 employers in the USCIS H-1B Employer Data Hub file
+(FY2024-2026). For each employer it records which step first linked it, and how many approvals came from filings other than the
+one under its exact normalized name.
+
+| Matching step | Employers | H-1B approvals | Approvals beyond the exact name |
+|---|---|---|---|
+| Exact name | 798 | 142,293 | 0 |
+| Exact name plus legal entities | 27 | 18,522 | 16,849 |
+| Legal entities only | 68 | 36,931 | 36,931 |
+| Hand-checked alias | 30 | 62,250 | 61,846 |
+| Spaces ignored | 14 | 453 | 453 |
+| Doing business as | 51 | 948 | 948 |
+
+**What it shows.** 988 employers were matched. Exact-name matching alone would have found 825 of them and missed 163 (16.5%), and
+it would have missed 117,027 of the 261,397 approvals (44.77%), because large employers file under legal entities and older names.
+The 30 hand-checked aliases are few, but they carry 61,846 approvals between them.
+
+**Decision.** The loader keeps every step. The looser steps (spaces ignored, "doing business as") accept a match only when exactly
+one employer in the file fits, so an ambiguous name stays unmatched rather than borrowing another company's record.
+
+**Source.** `exports/sponsor_match_steps.csv` (written by `app/ingest/match_report.py`), `app/ingest/sponsor_name_aliases.json`,
+`tests/test_match_report.py`.
