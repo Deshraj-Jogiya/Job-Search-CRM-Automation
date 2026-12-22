@@ -1,0 +1,7 @@
+step,companies,approvals,approvals_beyond_exact_key
+Exact name,798,142293,0
+Exact name plus legal entities,27,18522,16849
+Legal entities only,68,36931,36931
+Hand-checked alias,30,62250,61846
+Spaces ignored,14,453,453
+Doing business as,51,948,948
