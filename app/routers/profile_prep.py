@@ -205,7 +205,10 @@ def coding_page(request: Request, db: Session = Depends(get_db)):
         return _setup_error(request, "prep_coding.html", e)
     return render(request, "prep_coding.html", {
         "setup_error": None, "coding": prep_content.coding_practice(), "problems": prep_content.all_problems(),
-        "practice": _practice(db, variant.id), "ratings": prep_practice_service.RATINGS,
+        "jobs": {p["id"]: prep_content.editor_job(p) for p in prep_content.coding_practice()["patterns"]},
+        "sql_jobs": {p["id"]: prep_content.sql_job(p) for p in prep_content.coding_practice()["patterns"]},
+        "practice": (rows := _practice(db, variant.id)), "ratings": prep_practice_service.RATINGS,
+        "plan_days_done": [int(k.split("-")[-1]) for k in rows if k.startswith("plan:day-")],
         "message": request.query_params.get("message"), "error": request.query_params.get("error"),
     })
 
@@ -249,6 +252,8 @@ def practice_rate(card_key: str = Form(...), rating: int = Form(...), back: str 
         return _back(back.split("#")[0], error=str(e))
     days = prep_practice_service.INTERVAL_DAYS[row.box]
     path, _, anchor = back.partition("#")
+    if card_key.startswith("plan:"):
+        return RedirectResponse(url=f"{path}?message={quote('Marked done.')}" + (f"#{anchor}" if anchor else ""), status_code=303)
     return RedirectResponse(url=f"{path}?message={quote(f'Next review in {days} day' + ('s' if days != 1 else '') + '.')}"
                             + (f"#{anchor}" if anchor else ""), status_code=303)
 

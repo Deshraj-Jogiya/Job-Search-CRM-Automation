@@ -274,9 +274,33 @@ def describe_key(key: str, profile: dict | None = None) -> dict:
         return {"label": p["name"] if p else ident, "group": "Pattern", "href": f"/interview-prep/coding#pat-{ident}"}
     if kind == "code":
         p = next((p for p in all_problems() if p["slug"] == ident), None)
-        return {"label": p["title"] if p else ident, "group": "Problem", "href": p["url"] if p else "/interview-prep/coding",
-                "external": bool(p)}
+        return {"label": p["title"] if p else ident, "group": "Problem", "href": (p.get("url") or f"/interview-prep/coding#code-{p['slug']}") if p else "/interview-prep/coding",
+                "external": bool(p and p.get("url"))}
     if kind == "dd":
         entry = next((e for e in profile_items(profile or {}) if e["key"] == ident), None)
         return {"label": entry["title"] if entry else ident, "group": "Deep dive", "href": f"/interview-prep/deep-dives#{ident}"}
     return {"label": key, "group": "", "href": "/interview-prep"}
+
+
+def editor_job(pattern: dict) -> dict:
+    """What the coding page's in-browser editors need for one pattern: the lines up to and including the first def
+    (imports and constants come with it), the worked steps as comments for the "notes open" stage, and the
+    walkthrough's examples as checks."""
+    lines = [line["code"] for line in pattern["worked"]["lines"]]
+    first_def = next(i for i, code in enumerate(lines) if code.startswith("def "))
+    indent = "    "
+    return {
+        "signature": "\n".join(lines[: first_def + 1]),
+        "comments": [f"{indent}# {n}. {text}" for n, text in enumerate(pattern["worked"]["steps"], 1)],
+        "setup": pattern["worked"]["check"].get("setup", ""),
+        "checks": [{"call": e["call"], "expect": e["expect"]} for e in pattern["walkthrough"]["examples"]],
+    }
+
+
+def sql_job(pattern: dict) -> dict | None:
+    """The same for a pattern's SQL: checked against the reference query on the shown rows and on a second set."""
+    sql = pattern.get("sql")
+    if not sql:
+        return None
+    return {"comments": [f"-- {n}. {text}" for n, text in enumerate(sql["steps"], 1)], "signature": "",
+            "setup": sql["setup"], "extra": sql["extra"], "reference": sql["query"], "checks": []}

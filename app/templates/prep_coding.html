@@ -22,6 +22,13 @@
         <div>
             <h3>When you are stuck</h3>
             <ul class="prep-list">{% for s in coding.stuck_rule %}<li>{{ s }}</li>{% endfor %}</ul>
+            {% set timer_marks = [{"at": 900, "say": "15 minutes: open hint 1 for this problem."}, {"at": 1200, "say": "20 minutes: read the solution until you can explain it, rate it Could not, and redo it tomorrow."}] %}
+            <div class="prep-timer" data-marks='{{ timer_marks | tojson }}'>
+                <span class="prep-timer-face" data-timer-face aria-live="off">20:00</span>
+                <button type="button" class="btn-secondary" data-timer-start="1200">Start the 20-minute timer</button>
+                <button type="button" class="btn-secondary" data-timer-stop>Stop</button>
+                <p class="muted-note" data-timer-note role="status"></p>
+            </div>
             <h3>Each pattern, step by step</h3>
             <ol class="prep-list">{% for s in coding.support_stages %}<li>{{ s }}</li>{% endfor %}</ol>
         </div>
@@ -39,9 +46,21 @@
         <h3>In the interview</h3>
         <ul class="prep-list">{% for s in coding.in_the_interview %}<li>{{ s }}</li>{% endfor %}</ul>
     </details>
-    <details class="prep-more-item">
+    <details class="prep-more-item" id="plan">
         <summary>The first two weeks, day by day</summary>
-        <ol class="prep-list">{% for d in coding.two_week_start %}<li><strong>Day {{ d.day }}:</strong> {{ d.do }}</li>{% endfor %}</ol>
+        {% set plan_done = coding.two_week_start | selectattr("day") | map(attribute="day") | select("in", plan_days_done) | list %}
+        <p class="muted-note">{% if plan_done | length == coding.two_week_start | length %}All {{ plan_done | length }} days done. Keep the daily plan and the review list going.{% else %}{{ plan_done | length }} of {{ coding.two_week_start | length }} days done.{% endif %}</p>
+        <ol class="prep-list prep-plan">{% for d in coding.two_week_start %}
+            <li{% if d.day in plan_days_done %} class="prep-plan-done"{% endif %}><strong>Day {{ d.day }}:</strong> {{ d.do }}
+                {% if d.day in plan_days_done %}<span class="prep-date">Done</span>{% else %}
+                <form method="post" action="/interview-prep/practice/rate" class="prep-rate prep-plan-form" data-key="plan:day-{{ d.day }}"{% if showcase_mode %} data-local="1"{% endif %}>
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                    <input type="hidden" name="card_key" value="plan:day-{{ d.day }}">
+                    <input type="hidden" name="back" value="/interview-prep/coding#plan">
+                    <button type="submit" name="rating" value="3" class="btn-secondary">Mark day {{ d.day }} done</button>
+                    <span class="prep-rate-status muted-note"></span>
+                </form>{% endif %}
+            </li>{% endfor %}</ol>
     </details>
 </section>
 
@@ -64,19 +83,46 @@
 <section class="variant-block prep-section">
     <h2>{{ heading }}</h2>
     {% for p in coding.patterns if p.group == group %}
+    {% set walk = p.walkthrough %}{% set job = jobs[p.id] %}
     <details class="prep-more prep-card" id="pat-{{ p.id }}">
         <summary><strong>{{ p.name }}</strong></summary>
+        <div class="prep-notes">
         <p class="prep-cue"><span>Clue</span> {{ p.clue }}</p>
         <p class="prep-cue"><span>Idea</span> {{ p.idea }}</p>
         <p class="muted-note">Cost: {{ p.cost }}</p>
 
-        <h3>Worked example, step by step</h3>
-        <ol class="prep-list prep-steps">{% for s in p.worked.steps %}<li>{{ s }}</li>{% endfor %}</ol>
-        <pre class="prep-code"><code>{% for line in p.worked.lines %}<span class="prep-code-line" data-step="{{ line.step }}">{{ line.code }}</span>
-{% endfor %}</code></pre>
-        <p class="muted-note">Check: <code>{{ p.worked.check.call }}</code> returns <code>{{ p.worked.check.expect | tojson }}</code>.</p>
+        <h3>From a blank page: the start steps on a real problem</h3>
+        <p class="prep-drill-statement"><strong>Problem.</strong> {{ walk.problem }}</p>
+        <ol class="prep-list prep-walk">
+            <li><strong>Say it in your own words.</strong> {{ walk.restate }}</li>
+            <li><strong>Write two examples before any code.</strong>
+                <ul class="prep-list">{% for e in walk.examples %}<li><code>{{ e.call }}</code> &rarr; <code>{{ e.expect | tojson }}</code> <span class="muted-note">{{ e.why }}</span></li>{% endfor %}</ul></li>
+            <li><strong>Solve the second example by hand, and notice what you did.</strong>
+                <ul class="prep-list">{% for s in walk.by_hand %}<li>{{ s }}</li>{% endfor %}</ul></li>
+            <li><strong>Turn those hand steps into comments.</strong>
+                <pre class="prep-code"><code>{{ job.signature }}
+{{ job.comments | join("\n") }}</code></pre></li>
+            <li><strong>Write the simplest version that works (brute force) and say its cost.</strong>
+                <pre class="prep-code"><code>{{ walk.brute.lines | join("\n") }}</code></pre>
+                <p class="muted-note">{{ walk.brute.cost }}</p></li>
+            <li><strong>Find the waste and remove it.</strong> {{ walk.insight }}</li>
+        </ol>
 
-        <h3>Parsons drill: put the lines in order</h3>
+        <h3>The final version</h3>
+        <div class="prep-explain">
+            <p class="muted-note">Explain it out loud first: what each variable holds, why each line is there, the cost, and what an empty input does. Then check yourself against the step numbers.</p>
+            <pre class="prep-code"><code>{% for line in p.worked.lines %}<span class="prep-code-line" data-step="{{ line.step }}">{{ line.code }}</span>
+{% endfor %}</code></pre>
+            <button type="button" class="btn-secondary" data-explain-reveal>I said it out loud: show the steps</button>
+            <ol class="prep-list prep-steps prep-explain-steps">{% for s in p.worked.steps %}<li>{{ s }}</li>{% endfor %}</ol>
+        </div>
+        {% if p.sql %}
+        <h3>The same idea in SQL</h3>
+        <pre class="prep-code"><code>{{ p.sql.query }}</code></pre>
+        {% endif %}
+        </div>
+
+        <h3>Stage 2: put the lines in order</h3>
         <div class="prep-parsons" data-lines='{{ p.worked.lines | map(attribute="code") | list | tojson }}'>
             <ol class="prep-parsons-list" data-parsons-list></ol>
             <button type="button" class="btn-secondary" data-parsons-shuffle>Shuffle</button>
@@ -84,17 +130,86 @@
             <p data-parsons-result role="status"></p>
         </div>
 
+        <h3>Stage 3: write only the missing step</h3>
+        <div class="prep-gap" data-lines='{{ p.worked.lines | tojson }}' data-steps='{{ p.worked.steps | tojson }}' data-job='{{ job | tojson }}'>
+            <p class="muted-note" data-gap-label></p>
+            <pre class="prep-code prep-gap-code"><code data-gap-before></code></pre>
+            <label class="visually-hidden" for="gap-{{ p.id }}">The missing lines</label>
+            <textarea id="gap-{{ p.id }}" class="prep-editor" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+            <pre class="prep-code prep-gap-code"><code data-gap-after></code></pre>
+            <div class="prep-buttons">
+                <button type="button" data-gap-check>Check</button>
+                <button type="button" class="btn-secondary" data-gap-next>Hide a different step</button>
+            </div>
+            <div data-gap-out role="status" class="prep-run-out"></div>
+            <details class="prep-more-item"><summary>Show the missing lines</summary><pre class="prep-code"><code data-gap-answer></code></pre></details>
+        </div>
+
+        <h3>Stages 4 and 5: write it yourself</h3>
+        <div class="prep-write" data-id="{{ p.id }}" data-job='{{ job | tojson }}'>
+            <fieldset class="prep-mode">
+                <legend class="visually-hidden">How much help</legend>
+                <label><input type="radio" name="mode-{{ p.id }}" value="notes" checked> Notes open (the steps as comments)</label>
+                <label><input type="radio" name="mode-{{ p.id }}" value="cold"> Nothing open (hides the notes above)</label>
+            </fieldset>
+            <label class="visually-hidden" for="write-{{ p.id }}">Your solution</label>
+            <textarea id="write-{{ p.id }}" class="prep-editor" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+            <div class="prep-buttons">
+                <button type="button" data-write-check>Check against both examples</button>
+                <button type="button" class="btn-secondary" data-write-reset>Start over</button>
+            </div>
+            <div data-write-out role="status" class="prep-run-out"></div>
+            <p class="muted-note">Your code runs in this browser only and is kept in this browser until you start over.</p>
+        </div>
+
         {% if p.sql %}
-        <h3>The same idea in SQL</h3>
-        <pre class="prep-code"><code>{{ p.sql.query }}</code></pre>
+        <h3>Write the SQL</h3>
+        <p class="prep-drill-statement">{{ p.sql.task }}</p>
+        <pre class="prep-code"><code>{{ p.sql.setup | join(";\n") }};</code></pre>
+        <div class="prep-write" data-id="sql-{{ p.id }}" data-job='{{ sql_jobs[p.id] | tojson }}'>
+            <fieldset class="prep-mode">
+                <legend class="visually-hidden">How much help</legend>
+                <label><input type="radio" name="mode-sql-{{ p.id }}" value="notes" checked> Notes open (the plan as comments)</label>
+                <label><input type="radio" name="mode-sql-{{ p.id }}" value="cold"> Nothing open (hides the notes above)</label>
+            </fieldset>
+            <label class="visually-hidden" for="write-sql-{{ p.id }}">Your query</label>
+            <textarea id="write-sql-{{ p.id }}" class="prep-editor" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+            <div class="prep-buttons">
+                <button type="button" data-write-check>Run and check</button>
+                <button type="button" class="btn-secondary" data-write-reset>Start over</button>
+            </div>
+            <div data-write-out role="status" class="prep-run-out"></div>
+            <details class="prep-more-item"><summary>Show a query that works</summary><pre class="prep-code"><code>{{ p.sql.query }}</code></pre></details>
+        </div>
         {% endif %}
 
         {% if p.problems %}
         <h3>Practice problems</h3>
-        <ul class="prep-list">
+        <ul class="prep-list prep-problems">
             {% for prob in p.problems %}
-            <li id="code-{{ prob.slug }}"><a href="{{ prob.url }}" target="_blank" rel="noopener">{{ prob.title }}</a> <span class="prep-date">{{ prob.level }}</span><br>
+            <li id="code-{{ prob.slug }}">
+                {% if prob.url %}<a href="{{ prob.url }}" target="_blank" rel="noopener">{{ prob.title }}</a>{% else %}<strong>{{ prob.title }}</strong>{% endif %}
+                <span class="prep-date">{{ prob.level }}</span><br>
                 <span class="muted-note">{{ prob.statement }}</span>
+                {% if prob.checks %}
+                <div class="prep-write" data-id="{{ prob.slug }}" data-job='{{ {"signature": prob.starter.split("\n")[:-1] | join("\n"), "comments": ["    pass"], "setup": "", "checks": prob.checks} | tojson }}'>
+                    <fieldset class="prep-mode" hidden><input type="radio" name="mode-{{ prob.slug }}" value="notes" checked></fieldset>
+                    <label class="visually-hidden" for="write-{{ prob.slug }}">Your solution to {{ prob.title }}</label>
+                    <textarea id="write-{{ prob.slug }}" class="prep-editor" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+                    <div class="prep-buttons">
+                        <button type="button" data-write-check>Check</button>
+                        <button type="button" class="btn-secondary" data-write-reset>Start over</button>
+                    </div>
+                    <div data-write-out role="status" class="prep-run-out"></div>
+                </div>
+                {% endif %}
+                <div class="prep-hints">
+                    {% for h in prob.hints %}<p class="prep-hint" data-hint hidden><span>Hint {{ loop.index }}</span> {{ h }}</p>{% endfor %}
+                    <button type="button" class="btn-secondary" data-hint-next>Stuck for 15 minutes? Show hint 1</button>
+                </div>
+                {% if prob.solution %}
+                <details class="prep-more-item"><summary>Show a solution</summary><pre class="prep-code"><code>{{ prob.solution | join("\n") }}</code></pre></details>
+                {% endif %}
                 {% set key = "code:" ~ prob.slug %}{% set back = "/interview-prep/coding#pat-" ~ p.id %}{% include "_prep_rate.html" %}
             </li>
             {% endfor %}
@@ -112,4 +227,5 @@
 {% block scripts %}
 <script src="/static/js/vendor/sortable.min.js"></script>
 <script src="/static/js/prep_practice.js"></script>
+<script src="/static/js/prep_coding.js"></script>
 {% endblock %}

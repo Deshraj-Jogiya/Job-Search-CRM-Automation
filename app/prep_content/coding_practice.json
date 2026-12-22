@@ -200,30 +200,85 @@
      "title": "Two Sum",
      "statement": "Return the positions of two numbers that add up to a target.",
      "level": "Easy",
-     "url": "https://leetcode.com/problems/two-sum/"
+     "url": "https://leetcode.com/problems/two-sum/",
+     "hints": [
+      "For each number, what single value would complete the pair?",
+      "Store value -> position in a dict as you walk; check for the partner before storing the current number."
+     ]
     },
     {
      "slug": "valid-anagram",
      "title": "Valid Anagram",
      "statement": "Do two words use exactly the same letters?",
      "level": "Easy",
-     "url": "https://leetcode.com/problems/valid-anagram/"
+     "url": "https://leetcode.com/problems/valid-anagram/",
+     "hints": [
+      "Two words are anagrams when every letter appears the same number of times.",
+      "Count letters of the first word in a dict, subtract for the second, and check every count is zero (or compare two Counters)."
+     ]
     },
     {
      "slug": "contains-duplicate",
      "title": "Contains Duplicate",
      "statement": "Does any value appear more than once?",
      "level": "Easy",
-     "url": "https://leetcode.com/problems/contains-duplicate/"
+     "url": "https://leetcode.com/problems/contains-duplicate/",
+     "hints": [
+      "You only need to know whether you have met a value before.",
+      "Add each value to a set; if it is already there, return True."
+     ]
     },
     {
      "slug": "group-anagrams",
      "title": "Group Anagrams",
      "statement": "Group words that are made of the same letters.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/group-anagrams/"
+     "url": "https://leetcode.com/problems/group-anagrams/",
+     "hints": [
+      "Anagrams look identical once their letters are put in order.",
+      "Use the sorted letters (or a 26-count tuple) as a dict key and append each word to its key's list."
+     ]
     }
-   ]
+   ],
+   "walkthrough": {
+    "problem": "Given a list of numbers and a target, return the positions of the two numbers that add up to the target.",
+    "restate": "Find two different positions i and j where nums[i] + nums[j] equals target. Return [i, j].",
+    "examples": [
+     {
+      "call": "two_sum([2, 7, 11, 15], 9)",
+      "expect": [
+       0,
+       1
+      ],
+      "why": "2 + 7 = 9"
+     },
+     {
+      "call": "two_sum([3, 2, 4], 6)",
+      "expect": [
+       1,
+       2
+      ],
+      "why": "2 + 4 = 6; 3 + 3 is not allowed, it is the same position"
+     }
+    ],
+    "by_hand": [
+     "Look at 3. I need 6 - 3 = 3. Have I seen a 3 before? No. Remember 3 is at position 0.",
+     "Look at 2. I need 4. Seen a 4? No. Remember 2 is at position 1.",
+     "Look at 4. I need 2. Seen a 2? Yes, at position 1. Answer [1, 2]."
+    ],
+    "brute": {
+     "lines": [
+      "def two_sum(nums, target):",
+      "    for i in range(len(nums)):",
+      "        for j in range(i + 1, len(nums)):",
+      "            if nums[i] + nums[j] == target:",
+      "                return [i, j]",
+      "    return []"
+     ],
+     "cost": "O(n^2): every pair is checked."
+    },
+    "insight": "By hand you never re-scanned the list: you asked 'have I already seen the number I need?'. Remembering what you have seen in a dict turns that question into one O(1) lookup."
+   }
   },
   {
    "id": "two-pointers",
@@ -301,30 +356,77 @@
      "title": "Valid Palindrome",
      "statement": "Does a sentence read the same backwards, ignoring case and punctuation?",
      "level": "Easy",
-     "url": "https://leetcode.com/problems/valid-palindrome/"
+     "url": "https://leetcode.com/problems/valid-palindrome/",
+     "hints": [
+      "Compare from both ends at once.",
+      "Two indices moving inward; skip non-alphanumerics on either side; compare lower-cased characters."
+     ]
     },
     {
      "slug": "two-sum-ii-input-array-is-sorted",
      "title": "Two Sum II",
      "statement": "In a sorted list, find two numbers that add up to a target.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/"
+     "url": "https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/",
+     "hints": [
+      "The list is sorted: what happens to the sum if you move the left pointer right?",
+      "Start at both ends; sum too small, move left up; too big, move right down."
+     ]
     },
     {
      "slug": "3sum",
      "title": "3Sum",
      "statement": "Find every set of three numbers that adds up to zero.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/3sum/"
+     "url": "https://leetcode.com/problems/3sum/",
+     "hints": [
+      "Fix one number, and the rest becomes the sorted two-sum problem.",
+      "Sort; for each i run two pointers on the part after i looking for -nums[i]; skip equal neighbours to avoid duplicate triples."
+     ]
     },
     {
      "slug": "container-with-most-water",
      "title": "Container With Most Water",
      "statement": "Pick two walls that hold the most water between them.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/container-with-most-water/"
+     "url": "https://leetcode.com/problems/container-with-most-water/",
+     "hints": [
+      "The area is limited by the shorter line.",
+      "Pointers at both ends; record the area; move the pointer at the shorter line inward, since moving the taller one can never help."
+     ]
     }
-   ]
+   ],
+   "walkthrough": {
+    "problem": "Is a sentence a palindrome if you ignore case and everything that is not a letter or digit?",
+    "restate": "Keep only letters and digits, lower-case them, and check the result reads the same both ways.",
+    "examples": [
+     {
+      "call": "is_palindrome('A man, a plan, a canal: Panama')",
+      "expect": true,
+      "why": "amanaplanacanalpanama reads the same both ways"
+     },
+     {
+      "call": "is_palindrome('race a car')",
+      "expect": false,
+      "why": "raceacar reversed is racaecar"
+     }
+    ],
+    "by_hand": [
+     "Put a finger on the first character and one on the last.",
+     "Skip anything that is not a letter or digit, from either side.",
+     "Compare the two letters, ignoring case. Different: not a palindrome. Same: move both fingers inward.",
+     "When the fingers meet, every pair matched: it is a palindrome."
+    ],
+    "brute": {
+     "lines": [
+      "def is_palindrome(s):",
+      "    kept = [ch.lower() for ch in s if ch.isalnum()]",
+      "    return kept == kept[::-1]"
+     ],
+     "cost": "O(n) time but O(n) extra memory for the cleaned copy and its reverse."
+    },
+    "insight": "The brute force is fine here, and saying so is a good answer. The two-finger method you used by hand does the same check with no copy: O(1) extra memory."
+   }
   },
   {
    "id": "sliding-window",
@@ -391,30 +493,84 @@
      "title": "Best Time to Buy and Sell Stock",
      "statement": "Pick one day to buy and a later day to sell for the biggest profit.",
      "level": "Easy",
-     "url": "https://leetcode.com/problems/best-time-to-buy-and-sell-stock/"
+     "url": "https://leetcode.com/problems/best-time-to-buy-and-sell-stock/",
+     "hints": [
+      "For each day, the best sale is today's price minus the lowest price before today.",
+      "Walk once, keeping the lowest price so far and the best profit so far."
+     ]
     },
     {
      "slug": "longest-substring-without-repeating-characters",
      "title": "Longest Substring Without Repeating Characters",
      "statement": "Find the longest stretch of text with no repeated character.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/longest-substring-without-repeating-characters/"
+     "url": "https://leetcode.com/problems/longest-substring-without-repeating-characters/",
+     "hints": [
+      "Grow a window right; when a character repeats, the left edge must move.",
+      "Remember each character's last position; on a repeat inside the window, jump left to one past it."
+     ]
     },
     {
      "slug": "minimum-size-subarray-sum",
      "title": "Minimum Size Subarray Sum",
      "statement": "Find the shortest stretch of numbers whose sum reaches a target.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/minimum-size-subarray-sum/"
+     "url": "https://leetcode.com/problems/minimum-size-subarray-sum/",
+     "hints": [
+      "All numbers are positive, so growing a window only increases its sum.",
+      "Extend right, adding to the sum; while sum >= target, record the length and shrink from the left."
+     ]
     },
     {
      "slug": "permutation-in-string",
      "title": "Permutation in String",
      "statement": "Does one word contain a rearrangement of another as a stretch?",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/permutation-in-string/"
+     "url": "https://leetcode.com/problems/permutation-in-string/",
+     "hints": [
+      "A permutation has the same letter counts, and the same length.",
+      "Slide a window of len(s1) over s2, keeping letter counts; compare counts at each step."
+     ]
     }
-   ]
+   ],
+   "walkthrough": {
+    "problem": "Find the length of the longest stretch of a string with no repeated character.",
+    "restate": "Among all substrings whose characters are all different, return the greatest length.",
+    "examples": [
+     {
+      "call": "length_of_longest_substring('abcabcbb')",
+      "expect": 3,
+      "why": "abc"
+     },
+     {
+      "call": "length_of_longest_substring('pwwkew')",
+      "expect": 3,
+      "why": "wke"
+     }
+    ],
+    "by_hand": [
+     "Grow a window to the right while every character in it is new: p, pw.",
+     "The next w repeats. Move the left edge just past the earlier w, so the window is w again.",
+     "Keep growing: wk, wke (length 3). The next w repeats, so the left edge jumps past the old w: kew.",
+     "Track the longest window you saw: 3."
+    ],
+    "brute": {
+     "lines": [
+      "def length_of_longest_substring(s):",
+      "    best = 0",
+      "    for i in range(len(s)):",
+      "        seen = set()",
+      "        for j in range(i, len(s)):",
+      "            if s[j] in seen:",
+      "                break",
+      "            seen.add(s[j])",
+      "            best = max(best, j - i + 1)",
+      "    return best"
+     ],
+     "cost": "O(n^2): a new scan starts at every position."
+    },
+    "insight": "By hand you never restarted from scratch: when a repeat came in, you only moved the left edge. Remember where each character was last seen and the window slides in one pass."
+   }
   },
   {
    "id": "prefix-sums",
@@ -479,23 +635,72 @@
      "title": "Range Sum Query",
      "statement": "Answer many 'sum from i to j' questions quickly.",
      "level": "Easy",
-     "url": "https://leetcode.com/problems/range-sum-query-immutable/"
+     "url": "https://leetcode.com/problems/range-sum-query-immutable/",
+     "hints": [
+      "Many queries on the same list: do the work once up front.",
+      "Build prefix[i] = sum of the first i numbers; the sum from l to r is prefix[r + 1] - prefix[l]."
+     ]
     },
     {
      "slug": "subarray-sum-equals-k",
      "title": "Subarray Sum Equals K",
      "statement": "Count the stretches of numbers that add up to k.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/subarray-sum-equals-k/"
+     "url": "https://leetcode.com/problems/subarray-sum-equals-k/",
+     "hints": [
+      "A stretch's sum is the difference of two running totals.",
+      "Count running totals in a dict (start with {0: 1}); at each total add the count of (total - k)."
+     ]
     },
     {
      "slug": "product-of-array-except-self",
      "title": "Product of Array Except Self",
      "statement": "For each position, multiply every other number, without division.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/product-of-array-except-self/"
+     "url": "https://leetcode.com/problems/product-of-array-except-self/",
+     "hints": [
+      "The answer at i is (product of everything left of i) x (product of everything right of i).",
+      "One pass left to right filling left products, one pass right to left multiplying in right products. No division needed."
+     ]
     }
-   ]
+   ],
+   "walkthrough": {
+    "problem": "Count the contiguous stretches of a list whose numbers add up to k.",
+    "restate": "How many pairs (start, end) have nums[start] + ... + nums[end] == k?",
+    "examples": [
+     {
+      "call": "subarray_sum([1, 1, 1], 2)",
+      "expect": 2,
+      "why": "positions 0-1 and 1-2"
+     },
+     {
+      "call": "subarray_sum([1, 2, 3], 3)",
+      "expect": 2,
+      "why": "[1, 2] and [3]"
+     }
+    ],
+    "by_hand": [
+     "Write the running total under each number: 1, 3, 6.",
+     "A stretch from i to j sums to (running total at j) - (running total before i).",
+     "So at each running total, ask: how many earlier running totals equal this total minus k? Start with a total of 0 before anything.",
+     "At 1: need -2, none. At 3: need 0, one (the start). At 6: need 3, one. Answer 2."
+    ],
+    "brute": {
+     "lines": [
+      "def subarray_sum(nums, k):",
+      "    count = 0",
+      "    for i in range(len(nums)):",
+      "        total = 0",
+      "        for j in range(i, len(nums)):",
+      "            total += nums[j]",
+      "            if total == k:",
+      "                count += 1",
+      "    return count"
+     ],
+     "cost": "O(n^2): every start is extended to every end."
+    },
+    "insight": "Every stretch is the difference of two running totals. Counting the running totals seen so far in a dict answers 'how many stretches end here?' in one lookup."
+   }
   },
   {
    "id": "intervals",
@@ -573,23 +778,96 @@
      "title": "Merge Intervals",
      "statement": "Combine overlapping time ranges.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/merge-intervals/"
+     "url": "https://leetcode.com/problems/merge-intervals/",
+     "hints": [
+      "After sorting by start, an overlap can only be with the last merged interval.",
+      "Sort; for each interval, extend the last block's end if it overlaps, else append a new block."
+     ]
     },
     {
      "slug": "insert-interval",
      "title": "Insert Interval",
      "statement": "Add a new range to a sorted list and merge overlaps.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/insert-interval/"
+     "url": "https://leetcode.com/problems/insert-interval/",
+     "hints": [
+      "The list is already sorted and non-overlapping: there are three zones.",
+      "Copy intervals ending before the new one, merge all that overlap it into one, then copy the rest."
+     ]
     },
     {
      "slug": "non-overlapping-intervals",
      "title": "Non-overlapping Intervals",
      "statement": "Remove the fewest ranges so none overlap.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/non-overlapping-intervals/"
+     "url": "https://leetcode.com/problems/non-overlapping-intervals/",
+     "hints": [
+      "To keep the most intervals, prefer the ones that finish earliest.",
+      "Sort by end; keep an interval when it starts at or after the last kept end; count the rest as removals."
+     ]
     }
-   ]
+   ],
+   "walkthrough": {
+    "problem": "Merge every group of overlapping intervals.",
+    "restate": "Return intervals that cover the same points, with no two overlapping.",
+    "examples": [
+     {
+      "call": "merge([[1, 3], [2, 6], [8, 10], [15, 18]])",
+      "expect": [
+       [
+        1,
+        6
+       ],
+       [
+        8,
+        10
+       ],
+       [
+        15,
+        18
+       ]
+      ],
+      "why": "1-3 and 2-6 overlap"
+     },
+     {
+      "call": "merge([[1, 4], [4, 5]])",
+      "expect": [
+       [
+        1,
+        5
+       ]
+      ],
+      "why": "touching at 4 counts as overlapping"
+     }
+    ],
+    "by_hand": [
+     "Sort them by start, so an overlap can only be with the interval just before.",
+     "Take the first one as the current block.",
+     "Next interval starts before the block ends? Stretch the block's end. Otherwise close the block and start a new one."
+    ],
+    "brute": {
+     "lines": [
+      "def merge(intervals):",
+      "    merged = [list(iv) for iv in intervals]",
+      "    changed = True",
+      "    while changed:",
+      "        changed = False",
+      "        for i in range(len(merged)):",
+      "            for j in range(i + 1, len(merged)):",
+      "                a, b = merged[i], merged[j]",
+      "                if a[0] <= b[1] and b[0] <= a[1]:",
+      "                    merged[i] = [min(a[0], b[0]), max(a[1], b[1])]",
+      "                    merged.pop(j)",
+      "                    changed = True",
+      "                    break",
+      "            if changed:",
+      "                break",
+      "    return sorted(merged)"
+     ],
+     "cost": "O(n^3) in the worst case: pairs are re-checked after every merge."
+    },
+    "insight": "Once the intervals are sorted by start, an overlap can only be with the block you are building. One sort (O(n log n)) and one pass replace all the pair checks."
+   }
   },
   {
    "id": "stack",
@@ -660,30 +938,77 @@
      "title": "Valid Parentheses",
      "statement": "Is every bracket closed in the right order?",
      "level": "Easy",
-     "url": "https://leetcode.com/problems/valid-parentheses/"
+     "url": "https://leetcode.com/problems/valid-parentheses/",
+     "hints": [
+      "The bracket that must close next is the most recently opened one.",
+      "Push openers on a stack; on a closer, pop and check it matches; the stack must be empty at the end."
+     ]
     },
     {
      "slug": "min-stack",
      "title": "Min Stack",
      "statement": "Build a stack that also returns its smallest value instantly.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/min-stack/"
+     "url": "https://leetcode.com/problems/min-stack/",
+     "hints": [
+      "The minimum can change every time you push or pop.",
+      "Store (value, minimum so far) pairs on the stack, so the top always carries the current minimum."
+     ]
     },
     {
      "slug": "daily-temperatures",
      "title": "Daily Temperatures",
      "statement": "For each day, how many days until a warmer one?",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/daily-temperatures/"
+     "url": "https://leetcode.com/problems/daily-temperatures/",
+     "hints": [
+      "Each day waits for the next warmer day: keep the days still waiting.",
+      "Monotonic stack of indices; while today is warmer than the day on top, pop it and record the gap."
+     ]
     },
     {
      "slug": "evaluate-reverse-polish-notation",
      "title": "Evaluate Reverse Polish Notation",
      "statement": "Calculate an expression written as '2 1 + 3 *'.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/evaluate-reverse-polish-notation/"
+     "url": "https://leetcode.com/problems/evaluate-reverse-polish-notation/",
+     "hints": [
+      "Operands come before their operator.",
+      "Push numbers; on an operator pop two (second popped is the left side), apply it, push the result. Divide toward zero with int(a / b)."
+     ]
     }
-   ]
+   ],
+   "walkthrough": {
+    "problem": "Is a string of brackets ()[]{} balanced and correctly nested?",
+    "restate": "Every closing bracket must match the most recent unmatched opening bracket, and nothing is left open at the end.",
+    "examples": [
+     {
+      "call": "is_valid('([]{})')",
+      "expect": true,
+      "why": "every bracket closes in order"
+     },
+     {
+      "call": "is_valid('([)]')",
+      "expect": false,
+      "why": ") closes while [ is still open"
+     }
+    ],
+    "by_hand": [
+     "Read left to right. An opening bracket: put it on a pile.",
+     "A closing bracket: the top of the pile must be its partner. Take it off. Wrong partner or empty pile: not valid.",
+     "At the end the pile must be empty."
+    ],
+    "brute": {
+     "lines": [
+      "def is_valid(s):",
+      "    while '()' in s or '[]' in s or '{}' in s:",
+      "        s = s.replace('()', '').replace('[]', '').replace('{}', '')",
+      "    return s == ''"
+     ],
+     "cost": "O(n^2): each pass rebuilds the string and may remove only one pair."
+    },
+    "insight": "The pile you kept by hand is a stack: the last bracket opened is the first that must close. A list with append and pop does it in one pass."
+   }
   },
   {
    "id": "binary-search",
@@ -758,30 +1083,78 @@
      "title": "Binary Search",
      "statement": "Find a number's position in a sorted list.",
      "level": "Easy",
-     "url": "https://leetcode.com/problems/binary-search/"
+     "url": "https://leetcode.com/problems/binary-search/",
+     "hints": [
+      "Sorted list: the middle tells you which half to drop.",
+      "lo, hi = 0, n - 1; while lo <= hi compare nums[mid]; move lo = mid + 1 or hi = mid - 1."
+     ]
     },
     {
      "slug": "search-in-rotated-sorted-array",
      "title": "Search in Rotated Sorted Array",
      "statement": "Find a number in a sorted list that was rotated.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/search-in-rotated-sorted-array/"
+     "url": "https://leetcode.com/problems/search-in-rotated-sorted-array/",
+     "hints": [
+      "At any mid, at least one half is still sorted.",
+      "Find the sorted half; if the target lies inside its range search there, else search the other half."
+     ]
     },
     {
      "slug": "find-minimum-in-rotated-sorted-array",
      "title": "Find Minimum in Rotated Sorted Array",
      "statement": "Find the smallest number in a rotated sorted list.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/"
+     "url": "https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/",
+     "hints": [
+      "The minimum is where the rotation happened.",
+      "Compare nums[mid] with nums[hi]: bigger means the minimum is right of mid (lo = mid + 1), else hi = mid."
+     ]
     },
     {
      "slug": "koko-eating-bananas",
      "title": "Koko Eating Bananas",
      "statement": "Find the slowest eating speed that still finishes in time.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/koko-eating-bananas/"
+     "url": "https://leetcode.com/problems/koko-eating-bananas/",
+     "hints": [
+      "Binary search the answer (the eating speed), not the list.",
+      "For a speed k, hours = sum(ceil(p / k)); find the smallest k in 1..max(piles) whose hours fit."
+     ]
     }
-   ]
+   ],
+   "walkthrough": {
+    "problem": "Find the position of a target in a sorted list, or -1 if it is not there.",
+    "restate": "Return i where nums[i] == target, using the fact that nums is sorted.",
+    "examples": [
+     {
+      "call": "search([-1, 0, 3, 5, 9, 12], 9)",
+      "expect": 4,
+      "why": "9 is at position 4"
+     },
+     {
+      "call": "search([-1, 0, 3, 5, 9, 12], 2)",
+      "expect": -1,
+      "why": "2 is not in the list"
+     }
+    ],
+    "by_hand": [
+     "Look at the middle: 3 (position 2). 9 is bigger, so it can only be to the right.",
+     "Look at the middle of the right half: 9. Found it at position 4.",
+     "Each look throws away half of what is left."
+    ],
+    "brute": {
+     "lines": [
+      "def search(nums, target):",
+      "    for i, x in enumerate(nums):",
+      "        if x == target:",
+      "            return i",
+      "    return -1"
+     ],
+     "cost": "O(n): it ignores that the list is sorted."
+    },
+    "insight": "'Sorted' is the clue. Comparing with the middle tells you which half cannot hold the answer, so the search takes O(log n) looks."
+   }
   },
   {
    "id": "heap",
@@ -842,30 +1215,75 @@
      "title": "Kth Largest Element in an Array",
      "statement": "Find the k-th biggest number.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/kth-largest-element-in-an-array/"
+     "url": "https://leetcode.com/problems/kth-largest-element-in-an-array/",
+     "hints": [
+      "You only need the k biggest values.",
+      "Min-heap of size k: push each number, pop when the size exceeds k; the top is the answer."
+     ]
     },
     {
      "slug": "top-k-frequent-elements",
      "title": "Top K Frequent Elements",
      "statement": "Return the k values that appear most often.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/top-k-frequent-elements/"
+     "url": "https://leetcode.com/problems/top-k-frequent-elements/",
+     "hints": [
+      "First count, then pick the top k counts.",
+      "Counter for frequencies, then heapq.nlargest(k, counts, key=counts.get) (or bucket by count for O(n))."
+     ]
     },
     {
      "slug": "k-closest-points-to-origin",
      "title": "K Closest Points to Origin",
      "statement": "Return the k points nearest to (0, 0).",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/k-closest-points-to-origin/"
+     "url": "https://leetcode.com/problems/k-closest-points-to-origin/",
+     "hints": [
+      "Closeness only needs x*x + y*y; no square root.",
+      "heapq.nsmallest(k, points, key=lambda p: p[0]**2 + p[1]**2), or a max-heap of size k."
+     ]
     },
     {
      "slug": "last-stone-weight",
      "title": "Last Stone Weight",
      "statement": "Smash the two heaviest stones together until one is left.",
      "level": "Easy",
-     "url": "https://leetcode.com/problems/last-stone-weight/"
+     "url": "https://leetcode.com/problems/last-stone-weight/",
+     "hints": [
+      "You always need the two heaviest stones.",
+      "Python's heap is a min-heap, so push negated weights; pop two, push back the difference if not zero."
+     ]
     }
-   ]
+   ],
+   "walkthrough": {
+    "problem": "Return the k-th largest number in a list.",
+    "restate": "If the list were sorted from largest to smallest, return the value at place k.",
+    "examples": [
+     {
+      "call": "find_kth_largest([3, 2, 1, 5, 6, 4], 2)",
+      "expect": 5,
+      "why": "largest is 6, second largest 5"
+     },
+     {
+      "call": "find_kth_largest([7, 7, 3], 2)",
+      "expect": 7,
+      "why": "duplicates count separately"
+     }
+    ],
+    "by_hand": [
+     "Keep a small group of the k biggest numbers seen so far.",
+     "Each new number: add it; if the group now has more than k, throw out its smallest.",
+     "At the end the smallest in the group is the k-th largest."
+    ],
+    "brute": {
+     "lines": [
+      "def find_kth_largest(nums, k):",
+      "    return sorted(nums, reverse=True)[k - 1]"
+     ],
+     "cost": "O(n log n): sorts everything to read one value."
+    },
+    "insight": "You only ever needed the k biggest, and the smallest of them. A min-heap of size k gives that in O(n log k), which matters when k is small and the data is large or streaming."
+   }
   },
   {
    "id": "graph-search",
@@ -955,30 +1373,90 @@
      "title": "Number of Islands",
      "statement": "Count the separate land areas in a grid.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/number-of-islands/"
+     "url": "https://leetcode.com/problems/number-of-islands/",
+     "hints": [
+      "Each unvisited '1' starts a new island.",
+      "Count it, then flood-fill (DFS or BFS) its connected land to '0' so it is never counted again."
+     ]
     },
     {
      "slug": "max-area-of-island",
      "title": "Max Area of Island",
      "statement": "Find the size of the biggest land area.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/max-area-of-island/"
+     "url": "https://leetcode.com/problems/max-area-of-island/",
+     "hints": [
+      "Same flood fill as counting islands, but measure each one.",
+      "Make the DFS return 1 + the areas from its four neighbours; keep the maximum."
+     ]
     },
     {
      "slug": "rotting-oranges",
      "title": "Rotting Oranges",
      "statement": "How many minutes until rot spreads to every orange?",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/rotting-oranges/"
+     "url": "https://leetcode.com/problems/rotting-oranges/",
+     "hints": [
+      "All rotten oranges spread at the same time, minute by minute.",
+      "Multi-source BFS: queue every rotten orange first, process level by level, count minutes; check no fresh orange is left."
+     ]
     },
     {
      "slug": "clone-graph",
      "title": "Clone Graph",
      "statement": "Make a deep copy of a connected graph.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/clone-graph/"
+     "url": "https://leetcode.com/problems/clone-graph/",
+     "hints": [
+      "You must not copy a node twice, and cycles exist.",
+      "Dict old node -> new node; DFS/BFS creating the copy on first visit and wiring neighbours from the dict."
+     ]
     }
-   ]
+   ],
+   "walkthrough": {
+    "problem": "Count the islands in a grid of '1' (land) and '0' (water); land joins up, down, left and right.",
+    "restate": "Count groups of connected '1' cells.",
+    "examples": [
+     {
+      "call": "num_islands([list('11000'), list('11000'), list('00100'), list('00011')])",
+      "expect": 3,
+      "why": "top-left block, middle cell, bottom-right pair"
+     },
+     {
+      "call": "num_islands([list('111'), list('010'), list('111')])",
+      "expect": 1,
+      "why": "the middle column joins top and bottom"
+     }
+    ],
+    "by_hand": [
+     "Scan cell by cell. On land you have not visited: that is a new island, count it.",
+     "Colour in all the land connected to it (spread to the four neighbours) so you never count it again.",
+     "Keep scanning."
+    ],
+    "brute": {
+     "lines": [
+      "def num_islands(grid):",
+      "    rows, cols = len(grid), len(grid[0])",
+      "    label = {}",
+      "    for r in range(rows):",
+      "        for c in range(cols):",
+      "            if grid[r][c] == '1':",
+      "                label[(r, c)] = (r, c)",
+      "    changed = True",
+      "    while changed:",
+      "        changed = False",
+      "        for (r, c) in list(label):",
+      "            for dr, dc in ((1, 0), (-1, 0), (0, 1), (0, -1)):",
+      "                n = (r + dr, c + dc)",
+      "                if n in label and label[n] < label[(r, c)]:",
+      "                    label[(r, c)] = label[n]",
+      "                    changed = True",
+      "    return len(set(label.values()))"
+     ],
+     "cost": "Up to O((rows x cols)^2): labels spread one step per pass."
+    },
+    "insight": "Colouring in an island as soon as you find it is depth-first search: each cell is visited once, O(rows x cols)."
+   }
   },
   {
    "id": "topological-sort",
@@ -1077,16 +1555,63 @@
      "title": "Course Schedule",
      "statement": "Can every course be taken given its prerequisites?",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/course-schedule/"
+     "url": "https://leetcode.com/problems/course-schedule/",
+     "hints": [
+      "It is impossible exactly when the prerequisites form a cycle.",
+      "Count incoming edges, queue courses with zero, pop and decrement their dependants; check everything was taken."
+     ]
     },
     {
      "slug": "course-schedule-ii",
      "title": "Course Schedule II",
      "statement": "Give an order to take every course in.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/course-schedule-ii/"
+     "url": "https://leetcode.com/problems/course-schedule-ii/",
+     "hints": [
+      "Same as Course Schedule, but return the order.",
+      "Append each course to the result as it leaves the queue; return [] if the result is shorter than the course count."
+     ]
     }
-   ]
+   ],
+   "walkthrough": {
+    "problem": "Given courses and prerequisite pairs [course, needs], can every course be finished?",
+    "restate": "Is there an order that takes each course after all its prerequisites, that is, no cycle?",
+    "examples": [
+     {
+      "call": "can_finish(2, [[1, 0]])",
+      "expect": true,
+      "why": "take 0, then 1"
+     },
+     {
+      "call": "can_finish(2, [[1, 0], [0, 1]])",
+      "expect": false,
+      "why": "each needs the other"
+     }
+    ],
+    "by_hand": [
+     "Write how many prerequisites each course is still waiting on.",
+     "Take every course waiting on nothing.",
+     "Each course taken lowers the waiting count of the courses it unlocks; any that reach zero can be taken next.",
+     "If you took every course, it is possible. Courses left over are stuck in a cycle."
+    ],
+    "brute": {
+     "lines": [
+      "def can_finish(num_courses, prerequisites):",
+      "    done = set()",
+      "    progress = True",
+      "    while progress:",
+      "        progress = False",
+      "        for c in range(num_courses):",
+      "            needs = [p for course, p in prerequisites if course == c]",
+      "            if c not in done and all(p in done for p in needs):",
+      "                done.add(c)",
+      "                progress = True",
+      "    return len(done) == num_courses"
+     ],
+     "cost": "O(V^2 x E): every pass re-reads all the pairs for every course."
+    },
+    "insight": "Keeping a count of what each course still waits on, and a queue of ready courses, means each course and each pair is touched once: O(V + E)."
+   }
   },
   {
    "id": "linked-list",
@@ -1158,23 +1683,77 @@
      "title": "Reverse Linked List",
      "statement": "Reverse a chain of nodes.",
      "level": "Easy",
-     "url": "https://leetcode.com/problems/reverse-linked-list/"
+     "url": "https://leetcode.com/problems/reverse-linked-list/",
+     "hints": [
+      "To flip one pointer you need the node behind you.",
+      "prev, cur = None, head; loop: save cur.next, point cur.next to prev, move prev and cur forward."
+     ]
     },
     {
      "slug": "merge-two-sorted-lists",
      "title": "Merge Two Sorted Lists",
      "statement": "Combine two sorted chains into one.",
      "level": "Easy",
-     "url": "https://leetcode.com/problems/merge-two-sorted-lists/"
+     "url": "https://leetcode.com/problems/merge-two-sorted-lists/",
+     "hints": [
+      "Always take the smaller head next.",
+      "Use a dummy node and a tail pointer; attach the smaller node, advance it; attach whatever is left at the end."
+     ]
     },
     {
      "slug": "linked-list-cycle",
      "title": "Linked List Cycle",
      "statement": "Does the chain loop back on itself?",
      "level": "Easy",
-     "url": "https://leetcode.com/problems/linked-list-cycle/"
+     "url": "https://leetcode.com/problems/linked-list-cycle/",
+     "hints": [
+      "A fast runner on a circular track catches the slow one.",
+      "Slow moves 1 step, fast moves 2; if they ever meet there is a cycle; if fast reaches None there is not."
+     ]
     }
-   ]
+   ],
+   "walkthrough": {
+    "problem": "Reverse a singly linked list and return the new head.",
+    "restate": "Make every node point to the node that used to come before it.",
+    "examples": [
+     {
+      "call": "to_list(reverse_list(Node(1, Node(2, Node(3)))))",
+      "expect": [
+       3,
+       2,
+       1
+      ],
+      "why": "1->2->3 becomes 3->2->1"
+     },
+     {
+      "call": "to_list(reverse_list(Node(5)))",
+      "expect": [
+       5
+      ],
+      "why": "one node stays as it is"
+     }
+    ],
+    "by_hand": [
+     "Hold three things: the part already reversed (empty at first), the current node, and the node after it.",
+     "Save the next node, point the current node back at the reversed part, then step forward.",
+     "When there is no current node, the reversed part is the answer."
+    ],
+    "brute": {
+     "lines": [
+      "def reverse_list(head):",
+      "    values = []",
+      "    while head:",
+      "        values.append(head.val)",
+      "        head = head.next",
+      "    new_head = None",
+      "    for v in values:",
+      "        new_head = Node(v, new_head)",
+      "    return new_head"
+     ],
+     "cost": "O(n) time but O(n) extra memory, and it builds new nodes instead of reversing the list."
+    },
+    "insight": "You only ever need the previous node to flip one pointer. Three variables reverse the list in place with O(1) extra memory."
+   }
   },
   {
    "id": "tree-recursion",
@@ -1218,30 +1797,81 @@
      "title": "Maximum Depth of Binary Tree",
      "statement": "How many levels does a tree have?",
      "level": "Easy",
-     "url": "https://leetcode.com/problems/maximum-depth-of-binary-tree/"
+     "url": "https://leetcode.com/problems/maximum-depth-of-binary-tree/",
+     "hints": [
+      "Depth of a node = 1 + depth of its deeper child.",
+      "Return 0 for None; otherwise 1 + max(depth(left), depth(right))."
+     ]
     },
     {
      "slug": "invert-binary-tree",
      "title": "Invert Binary Tree",
      "statement": "Mirror a tree left to right.",
      "level": "Easy",
-     "url": "https://leetcode.com/problems/invert-binary-tree/"
+     "url": "https://leetcode.com/problems/invert-binary-tree/",
+     "hints": [
+      "Inverting the tree means swapping every node's children.",
+      "Swap root.left and root.right, then invert each child recursively; return root."
+     ]
     },
     {
      "slug": "same-tree",
      "title": "Same Tree",
      "statement": "Are two trees identical?",
      "level": "Easy",
-     "url": "https://leetcode.com/problems/same-tree/"
+     "url": "https://leetcode.com/problems/same-tree/",
+     "hints": [
+      "Two trees are equal if the roots match and both subtrees are equal.",
+      "Both None: True. One None or values differ: False. Else recurse on left pairs and right pairs."
+     ]
     },
     {
      "slug": "binary-tree-level-order-traversal",
      "title": "Binary Tree Level Order Traversal",
      "statement": "List a tree's values level by level.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/binary-tree-level-order-traversal/"
+     "url": "https://leetcode.com/problems/binary-tree-level-order-traversal/",
+     "hints": [
+      "Process the tree one level at a time.",
+      "BFS with a queue; at each step record len(queue) nodes as one level, adding their children for the next."
+     ]
     }
-   ]
+   ],
+   "walkthrough": {
+    "problem": "Return the depth of a binary tree: the number of nodes on the longest path from the root down.",
+    "restate": "An empty tree has depth 0; otherwise depth is 1 plus the deeper of the two subtrees.",
+    "examples": [
+     {
+      "call": "max_depth(T(T(), T(T(), None)))",
+      "expect": 3,
+      "why": "root, right child, its left child"
+     },
+     {
+      "call": "max_depth(None)",
+      "expect": 0,
+      "why": "an empty tree"
+     }
+    ],
+    "by_hand": [
+     "Ask each child: how deep are you?",
+     "A missing child answers 0.",
+     "My depth is 1 + the bigger answer."
+    ],
+    "brute": {
+     "lines": [
+      "def max_depth(root):",
+      "    if root is None:",
+      "        return 0",
+      "    level, depth = [root], 0",
+      "    while level:",
+      "        depth += 1",
+      "        level = [c for n in level for c in (n.left, n.right) if c]",
+      "    return depth"
+     ],
+     "cost": "O(n) too: counting level by level is a fine answer and avoids deep recursion."
+    },
+    "insight": "Most tree questions break into 'answer for the left, answer for the right, combine'. Trust the recursive call for a child and write only the combine step."
+   }
   },
   {
    "id": "dynamic-programming",
@@ -1290,30 +1920,80 @@
      "title": "Climbing Stairs",
      "statement": "How many ways to climb n steps taking 1 or 2 at a time?",
      "level": "Easy",
-     "url": "https://leetcode.com/problems/climbing-stairs/"
+     "url": "https://leetcode.com/problems/climbing-stairs/",
+     "hints": [
+      "The last move was either one step or two.",
+      "ways(n) = ways(n - 1) + ways(n - 2); keep only the last two values."
+     ]
     },
     {
      "slug": "house-robber",
      "title": "House Robber",
      "statement": "Best total from houses when you cannot take two neighbours.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/house-robber/"
+     "url": "https://leetcode.com/problems/house-robber/",
+     "hints": [
+      "At each house: take it (and skip the last) or skip it.",
+      "Keep two numbers, best with this house taken and best skipped; update them per house."
+     ]
     },
     {
      "slug": "coin-change",
      "title": "Coin Change",
      "statement": "The fewest coins that make an amount.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/coin-change/"
+     "url": "https://leetcode.com/problems/coin-change/",
+     "hints": [
+      "The best way to make amount a uses one coin plus the best way to make the rest.",
+      "dp[0] = 0, others infinity; for each amount a, dp[a] = min(dp[a - c] + 1) over coins c <= a."
+     ]
     },
     {
      "slug": "longest-increasing-subsequence",
      "title": "Longest Increasing Subsequence",
      "statement": "The longest rising sequence you can pick in order.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/longest-increasing-subsequence/"
+     "url": "https://leetcode.com/problems/longest-increasing-subsequence/",
+     "hints": [
+      "For each position, what is the longest increasing run ending there?",
+      "dp[i] = 1 + max(dp[j]) over earlier j with nums[j] < nums[i] (O(n^2)); the O(n log n) version keeps tails with bisect."
+     ]
     }
-   ]
+   ],
+   "walkthrough": {
+    "problem": "Houses in a row hold money; you cannot rob two neighbours. What is the most you can take?",
+    "restate": "Pick numbers from the list, no two adjacent, with the largest total.",
+    "examples": [
+     {
+      "call": "rob([2, 7, 9, 3, 1])",
+      "expect": 12,
+      "why": "2 + 9 + 1"
+     },
+     {
+      "call": "rob([2, 1, 1, 2])",
+      "expect": 4,
+      "why": "first and last"
+     }
+    ],
+    "by_hand": [
+     "Walk the houses left to right, keeping two totals: best if I take this house, best if I skip it.",
+     "Take this house: best total that skipped the previous house, plus this house.",
+     "Skip this house: the better of the two previous totals.",
+     "The answer is the better of the two at the end."
+    ],
+    "brute": {
+     "lines": [
+      "def rob(nums):",
+      "    def best(i):",
+      "        if i >= len(nums):",
+      "            return 0",
+      "        return max(nums[i] + best(i + 2), best(i + 1))",
+      "    return best(0)"
+     ],
+     "cost": "O(2^n): the same smaller questions are answered again and again."
+    },
+    "insight": "The brute force asks 'take it or skip it?' at every house, which is the right idea. The answer for each house depends only on the two before it, so keeping those two numbers removes the repeats: O(n)."
+   }
   },
   {
    "id": "backtracking",
@@ -1403,23 +2083,79 @@
      "title": "Subsets",
      "statement": "List every subset of a set.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/subsets/"
+     "url": "https://leetcode.com/problems/subsets/",
+     "hints": [
+      "Each element is either in or out.",
+      "Recurse with an index: include nums[i] and recurse, remove it and recurse; record when i reaches the end."
+     ]
     },
     {
      "slug": "permutations",
      "title": "Permutations",
      "statement": "List every ordering of some numbers.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/permutations/"
+     "url": "https://leetcode.com/problems/permutations/",
+     "hints": [
+      "Each position can take any number not used yet.",
+      "Backtrack with a 'used' set: add an unused number, recurse, then remove it; record when the length is n."
+     ]
     },
     {
      "slug": "combination-sum",
      "title": "Combination Sum",
      "statement": "List every combination of numbers that adds up to a target.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/combination-sum/"
+     "url": "https://leetcode.com/problems/combination-sum/",
+     "hints": [
+      "Numbers can repeat, and order does not matter.",
+      "Recurse from index i (not i + 1, so a number can be reused); stop when the remaining target is below zero."
+     ]
     }
-   ]
+   ],
+   "walkthrough": {
+    "problem": "List every subset of a list of distinct numbers.",
+    "restate": "Return all 2^n combinations, from empty to everything.",
+    "examples": [
+     {
+      "call": "sorted(subsets([1, 2]))",
+      "expect": [
+       [],
+       [
+        1
+       ],
+       [
+        1,
+        2
+       ],
+       [
+        2
+       ]
+      ],
+      "why": "4 subsets"
+     },
+     {
+      "call": "len(subsets([1, 2, 3]))",
+      "expect": 8,
+      "why": "2^3"
+     }
+    ],
+    "by_hand": [
+     "For each number decide: in or out.",
+     "Put it in, decide the rest; take it out again, decide the rest.",
+     "When every number has a decision, write down what you are holding."
+    ],
+    "brute": {
+     "lines": [
+      "def subsets(nums):",
+      "    result = []",
+      "    for mask in range(2 ** len(nums)):",
+      "        result.append([x for i, x in enumerate(nums) if mask >> i & 1])",
+      "    return result"
+     ],
+     "cost": "O(n x 2^n), the same as backtracking: there are 2^n answers to write out."
+    },
+    "insight": "When the task is 'list every option', nothing beats the number of options. Backtracking (choose, explore, undo) is the shape that also handles rules, such as stopping early when a partial choice cannot work."
+   }
   },
   {
    "id": "group-aggregate",
@@ -1488,6 +2224,16 @@
       "a",
       7.0
      ]
+    ],
+    "task": "Return each customer_id and its total amount, only for totals above 5, ordered by customer_id. Ignore missing amounts.",
+    "steps": [
+     "One row per customer: GROUP BY customer_id",
+     "Drop rows with no amount before grouping (WHERE)",
+     "Keep only groups whose total is above 5 (HAVING, because it filters after the sum)",
+     "Order the result by customer_id"
+    ],
+    "extra": [
+     "INSERT INTO orders VALUES ('b', 4), ('d', 5), ('c', 9)"
     ]
    },
    "problems": [
@@ -1496,23 +2242,74 @@
      "title": "Duplicate Emails (SQL)",
      "statement": "List the emails that appear more than once.",
      "level": "Easy",
-     "url": "https://leetcode.com/problems/duplicate-emails/"
+     "url": "https://leetcode.com/problems/duplicate-emails/",
+     "hints": [
+      "Group by email and count.",
+      "SELECT email FROM Person GROUP BY email HAVING COUNT(*) > 1."
+     ]
     },
     {
      "slug": "confirmation-rate",
      "title": "Confirmation Rate (SQL)",
      "statement": "Each user's share of confirmed messages.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/confirmation-rate/"
+     "url": "https://leetcode.com/problems/confirmation-rate/",
+     "hints": [
+      "Every user needs a row, even with no requests.",
+      "LEFT JOIN Confirmations to Signups; ROUND(AVG(action = 'confirmed'), 2) per user, with IFNULL for users with none."
+     ]
     },
     {
      "slug": "immediate-food-delivery-ii",
      "title": "Immediate Food Delivery II (SQL)",
      "statement": "Share of first orders delivered the same day.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/immediate-food-delivery-ii/"
+     "url": "https://leetcode.com/problems/immediate-food-delivery-ii/",
+     "hints": [
+      "First find each customer's first order, then check it.",
+      "Keep rows where order_date = MIN(order_date) per customer; average (order_date = customer_pref_delivery_date) x 100."
+     ]
     }
-   ]
+   ],
+   "walkthrough": {
+    "problem": "Total the order amounts per customer, skipping missing amounts.",
+    "restate": "For each customer_id, add up amount as a number; rows with no amount do not count.",
+    "examples": [
+     {
+      "call": "totals_by_customer([{'customer_id': 'a', 'amount': '5'}, {'customer_id': 'a', 'amount': 2}, {'customer_id': 'b', 'amount': None}])",
+      "expect": {
+       "a": 7.0
+      },
+      "why": "the text '5' counts as 5; b has no amount"
+     },
+     {
+      "call": "totals_by_customer([{'customer_id': 'x', 'amount': 1.5}, {'customer_id': 'y', 'amount': 2}])",
+      "expect": {
+       "x": 1.5,
+       "y": 2.0
+      },
+      "why": "one row each"
+     }
+    ],
+    "by_hand": [
+     "Keep a running total per customer.",
+     "For each row with an amount, convert it to a number and add it to that customer's total.",
+     "Skip rows with no amount instead of crashing on them."
+    ],
+    "brute": {
+     "lines": [
+      "def totals_by_customer(rows):",
+      "    out = {}",
+      "    for cid in {r['customer_id'] for r in rows}:",
+      "        amounts = [float(r['amount']) for r in rows if r['customer_id'] == cid and r.get('amount') is not None]",
+      "        if amounts:",
+      "            out[cid] = sum(amounts)",
+      "    return out"
+     ],
+     "cost": "O(customers x rows): the data is re-read for every customer."
+    },
+    "insight": "A dict keyed by the group does the GROUP BY in one pass. In SQL it is GROUP BY customer_id with SUM, and SUM already skips NULLs."
+   }
   },
   {
    "id": "dedupe-latest",
@@ -1581,6 +2378,15 @@
       2,
       "only"
      ]
+    ],
+    "task": "Return id and v for the newest version of each id, ordered by id.",
+    "steps": [
+     "Number each id's versions, newest first: ROW_NUMBER() OVER (PARTITION BY id ORDER BY updated_at DESC)",
+     "Wrap that in a subquery, because WHERE cannot see a window function",
+     "Keep number 1 and order by id"
+    ],
+    "extra": [
+     "INSERT INTO events VALUES (2, 5, 'later'), (3, 4, 'x'), (3, 2, 'y')"
     ]
    },
    "problems": [
@@ -1589,16 +2395,61 @@
      "title": "Delete Duplicate Emails (SQL)",
      "statement": "Keep one row per email, the lowest id.",
      "level": "Easy",
-     "url": "https://leetcode.com/problems/delete-duplicate-emails/"
+     "url": "https://leetcode.com/problems/delete-duplicate-emails/",
+     "hints": [
+      "Keep the smallest id per email.",
+      "DELETE p1 FROM Person p1 JOIN Person p2 ON p1.email = p2.email AND p1.id > p2.id."
+     ]
     },
     {
      "slug": "game-play-analysis-i",
      "title": "Game Play Analysis I (SQL)",
      "statement": "Each player's first login date.",
      "level": "Easy",
-     "url": "https://leetcode.com/problems/game-play-analysis-i/"
+     "url": "https://leetcode.com/problems/game-play-analysis-i/",
+     "hints": [
+      "One row per player, the earliest date.",
+      "SELECT player_id, MIN(event_date) AS first_login FROM Activity GROUP BY player_id."
+     ]
     }
-   ]
+   ],
+   "walkthrough": {
+    "problem": "Several versions of a record arrive; keep only the latest version of each id.",
+    "restate": "For each id return the record with the greatest updated_at.",
+    "examples": [
+     {
+      "call": "[r['v'] for r in latest_per_id([{'id': 1, 'updated_at': 1, 'v': 'old'}, {'id': 1, 'updated_at': 2, 'v': 'new'}, {'id': 2, 'updated_at': 1, 'v': 'only'}])]",
+      "expect": [
+       "new",
+       "only"
+      ],
+      "why": "id 1 keeps its newer version"
+     },
+     {
+      "call": "[r['v'] for r in latest_per_id([{'id': 3, 'updated_at': 9, 'v': 'late'}, {'id': 3, 'updated_at': 4, 'v': 'early'}])]",
+      "expect": [
+       "late"
+      ],
+      "why": "order of arrival does not matter"
+     }
+    ],
+    "by_hand": [
+     "Keep one record per id: the newest seen so far.",
+     "Each new record: if its id is new, or it is newer than the one kept, replace it."
+    ],
+    "brute": {
+     "lines": [
+      "def latest_per_id(records):",
+      "    out = []",
+      "    for key in sorted({r['id'] for r in records}):",
+      "        versions = [r for r in records if r['id'] == key]",
+      "        out.append(max(versions, key=lambda r: r['updated_at']))",
+      "    return out"
+     ],
+     "cost": "O(ids x records)."
+    },
+    "insight": "Keeping the newest per key in a dict is one pass. In SQL: ROW_NUMBER() OVER (PARTITION BY id ORDER BY updated_at DESC) = 1."
+   }
   },
   {
    "id": "top-n-per-group",
@@ -1679,6 +2530,15 @@
       "y",
       1
      ]
+    ],
+    "task": "Return dept and salary for the two highest distinct salary levels in each dept, ties included, ordered by dept, then salary from high to low.",
+    "steps": [
+     "Rank salaries inside each dept, highest first. Ties must share a rank and leave no gap: DENSE_RANK",
+     "Wrap it in a subquery",
+     "Keep ranks 1 and 2, then order"
+    ],
+    "extra": [
+     "INSERT INTO employees VALUES ('x', 7), ('y', 4), ('y', 4), ('y', 2)"
     ]
    },
    "problems": [
@@ -1687,23 +2547,79 @@
      "title": "Second Highest Salary (SQL)",
      "statement": "The second highest distinct salary, or null.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/second-highest-salary/"
+     "url": "https://leetcode.com/problems/second-highest-salary/",
+     "hints": [
+      "Distinct salaries, skip the top one; return NULL if there is none.",
+      "SELECT (SELECT DISTINCT salary FROM Employee ORDER BY salary DESC LIMIT 1 OFFSET 1) AS SecondHighestSalary."
+     ]
     },
     {
      "slug": "rank-scores",
      "title": "Rank Scores (SQL)",
      "statement": "Rank scores with no gaps between ranks.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/rank-scores/"
+     "url": "https://leetcode.com/problems/rank-scores/",
+     "hints": [
+      "Ties share a rank and the next rank does not skip numbers.",
+      "DENSE_RANK() OVER (ORDER BY score DESC)."
+     ]
     },
     {
      "slug": "department-top-three-salaries",
      "title": "Department Top Three Salaries (SQL)",
      "statement": "Everyone earning a top-3 salary in their department.",
      "level": "Hard",
-     "url": "https://leetcode.com/problems/department-top-three-salaries/"
+     "url": "https://leetcode.com/problems/department-top-three-salaries/",
+     "hints": [
+      "Top three distinct salaries per department, ties included.",
+      "DENSE_RANK() OVER (PARTITION BY departmentId ORDER BY salary DESC) <= 3, joined to Department for the name."
+     ]
     }
-   ]
+   ],
+   "walkthrough": {
+    "problem": "Return the n highest salaries in each department.",
+    "restate": "Group salaries by dept and keep the n largest of each, largest first.",
+    "examples": [
+     {
+      "call": "top_n_per_dept([{'dept': 'x', 'salary': 3}, {'dept': 'x', 'salary': 9}, {'dept': 'x', 'salary': 5}, {'dept': 'y', 'salary': 1}], 2)",
+      "expect": {
+       "x": [
+        9,
+        5
+       ],
+       "y": [
+        1
+       ]
+      },
+      "why": "y has only one"
+     },
+     {
+      "call": "top_n_per_dept([{'dept': 'z', 'salary': 4}, {'dept': 'z', 'salary': 4}], 1)",
+      "expect": {
+       "z": [
+        4
+       ]
+      },
+      "why": "a tie still returns n values"
+     }
+    ],
+    "by_hand": [
+     "Put each salary in its department's pile.",
+     "For each pile take the n biggest."
+    ],
+    "brute": {
+     "lines": [
+      "def top_n_per_dept(rows, n):",
+      "    out = {}",
+      "    for dept in sorted({r['dept'] for r in rows}):",
+      "        salaries = sorted((r['salary'] for r in rows if r['dept'] == dept), reverse=True)",
+      "        out[dept] = salaries[:n]",
+      "    return out"
+     ],
+     "cost": "O(depts x rows) plus a full sort per department."
+    },
+    "insight": "Group once, then take the top n per group. In SQL the question is whether ties count: ROW_NUMBER gives exactly n rows, DENSE_RANK keeps ties."
+   }
   },
   {
    "id": "previous-row",
@@ -1765,6 +2681,15 @@
      [
       2
      ]
+    ],
+    "task": "Return each day that was warmer than the calendar day before it. Column: day.",
+    "steps": [
+     "Put the previous row's temp and day next to each row: LAG(...) OVER (ORDER BY day)",
+     "Wrap it in a subquery",
+     "Keep rows where the previous row really is the day before and the temperature rose"
+    ],
+    "extra": [
+     "INSERT INTO weather VALUES (6, 31), (7, 31), (9, 40)"
     ]
    },
    "problems": [
@@ -1773,23 +2698,74 @@
      "title": "Rising Temperature (SQL)",
      "statement": "Dates warmer than the day before.",
      "level": "Easy",
-     "url": "https://leetcode.com/problems/rising-temperature/"
+     "url": "https://leetcode.com/problems/rising-temperature/",
+     "hints": [
+      "Compare each day with exactly the previous calendar day.",
+      "Self-join Weather w1, w2 ON DATEDIFF(w1.recordDate, w2.recordDate) = 1 WHERE w1.temperature > w2.temperature."
+     ]
     },
     {
      "slug": "consecutive-numbers",
      "title": "Consecutive Numbers (SQL)",
      "statement": "Numbers that appear at least three times in a row.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/consecutive-numbers/"
+     "url": "https://leetcode.com/problems/consecutive-numbers/",
+     "hints": [
+      "Look at a row together with the two rows before it.",
+      "LAG(num, 1) and LAG(num, 2) OVER (ORDER BY id); keep rows where all three are equal; SELECT DISTINCT."
+     ]
     },
     {
      "slug": "game-play-analysis-iv",
      "title": "Game Play Analysis IV (SQL)",
      "statement": "Share of players who logged in again the day after their first login.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/game-play-analysis-iv/"
+     "url": "https://leetcode.com/problems/game-play-analysis-iv/",
+     "hints": [
+      "You need each player's first day and whether they came back the next day.",
+      "Join Activity to (player_id, MIN(event_date)) ON event_date = first + 1 day; divide that count by the number of players."
+     ]
     }
-   ]
+   ],
+   "walkthrough": {
+    "problem": "Return the days that were warmer than the day before (days must be consecutive).",
+    "restate": "Sort by day; report day d when day d-1 exists and d is warmer.",
+    "examples": [
+     {
+      "call": "warmer_than_yesterday([{'day': 2, 'temp': 25}, {'day': 1, 'temp': 10}, {'day': 3, 'temp': 20}, {'day': 5, 'temp': 30}])",
+      "expect": [
+       2
+      ],
+      "why": "day 5 has no day 4 to compare with"
+     },
+     {
+      "call": "warmer_than_yesterday([{'day': 1, 'temp': 5}, {'day': 2, 'temp': 6}, {'day': 3, 'temp': 7}])",
+      "expect": [
+       2,
+       3
+      ],
+      "why": "warmer each day"
+     }
+    ],
+    "by_hand": [
+     "Put the readings in day order.",
+     "Compare each reading with the one before it.",
+     "Only count it when the days are next to each other and the temperature went up."
+    ],
+    "brute": {
+     "lines": [
+      "def warmer_than_yesterday(readings):",
+      "    out = []",
+      "    for cur in readings:",
+      "        for prev in readings:",
+      "            if prev['day'] == cur['day'] - 1 and cur['temp'] > prev['temp']:",
+      "                out.append(cur['day'])",
+      "    return sorted(out)"
+     ],
+     "cost": "O(n^2): every reading looks for its previous day."
+    },
+    "insight": "Sorting puts yesterday next to today, so one pass with zip compares neighbours. In SQL this is LAG(temp) OVER (ORDER BY day)."
+   }
   },
   {
    "id": "sessionize",
@@ -1881,6 +2857,16 @@
       2,
       125
      ]
+    ],
+    "task": "Number each user's sessions from 1: a gap over 30 minutes starts a new one. Columns: user_id, session_no, t. Order by user_id, t.",
+    "steps": [
+     "Flag a session start: 1 when there is no previous click or the gap is over 30, else 0 (LAG and CASE)",
+     "Wrap it in a subquery",
+     "A running SUM of the flags per user is the session number",
+     "Order by user_id, t"
+    ],
+    "extra": [
+     "INSERT INTO clicks VALUES ('v', 5), ('v', 35), ('v', 66), ('u', 156)"
     ]
    },
    "problems": [
@@ -1889,9 +2875,65 @@
      "title": "Game Play Analysis IV (SQL)",
      "statement": "Share of players who came back the next day.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/game-play-analysis-iv/"
+     "url": "https://leetcode.com/problems/game-play-analysis-iv/",
+     "hints": [
+      "You need each player's first day and whether they came back the next day.",
+      "Join Activity to (player_id, MIN(event_date)) ON event_date = first + 1 day; divide that count by the number of players."
+     ]
     }
-   ]
+   ],
+   "walkthrough": {
+    "problem": "Split click times (minutes) into sessions: a gap over 30 minutes starts a new session.",
+    "restate": "Sort the times and cut wherever two neighbours are more than 30 minutes apart.",
+    "examples": [
+     {
+      "call": "sessionize([0, 10, 100, 5, 125])",
+      "expect": [
+       [
+        0,
+        5,
+        10
+       ],
+       [
+        100,
+        125
+       ]
+      ],
+      "why": "10 to 100 is a 90-minute gap"
+     },
+     {
+      "call": "sessionize([0, 30, 61])",
+      "expect": [
+       [
+        0,
+        30
+       ],
+       [
+        61
+       ]
+      ],
+      "why": "exactly 30 stays in; 31 starts a new session"
+     }
+    ],
+    "by_hand": [
+     "Sort the times.",
+     "Start a session with the first time.",
+     "Each next time: within 30 minutes of the last one in the session? Add it. Otherwise start a new session."
+    ],
+    "brute": {
+     "lines": [
+      "def sessionize(minutes, gap=30):",
+      "    times = sorted(minutes)",
+      "    if not times:",
+      "        return []",
+      "    cuts = [i for i in range(1, len(times)) if times[i] - times[i - 1] > gap]",
+      "    bounds = [0] + cuts + [len(times)]",
+      "    return [times[a:b] for a, b in zip(bounds, bounds[1:])]"
+     ],
+     "cost": "O(n log n) as well: finding the cut points first is an equally good answer."
+    },
+    "insight": "This is 'gaps and islands'. In SQL: flag a row when LAG(time) is more than 30 minutes earlier, then a running SUM of the flags numbers the sessions."
+   }
   },
   {
    "id": "parse-clean",
@@ -1978,7 +3020,132 @@
      ]
     }
    },
-   "problems": []
+   "problems": [
+    {
+     "slug": "status-classes",
+     "title": "Status codes per class",
+     "level": "Practice",
+     "statement": "Access-log lines look like '1.2.3.4 - - [01/Jan/2026:10:00:00] \"GET /a\" 404 512'. Count requests per status class ('2xx', '4xx', '5xx') and count the lines you cannot read.",
+     "starter": "def status_classes(lines):\n    # return (counts_by_class, unreadable)\n    pass",
+     "solution": [
+      "import re",
+      "LOG = re.compile(r'\"[A-Z]+ [^\"]*\" (\\d{3}) ')",
+      "def status_classes(lines):",
+      "    counts, bad = {}, 0",
+      "    for line in lines:",
+      "        m = LOG.search(line)",
+      "        if not m:",
+      "            bad += 1",
+      "            continue",
+      "        key = m.group(1)[0] + 'xx'",
+      "        counts[key] = counts.get(key, 0) + 1",
+      "    return counts, bad"
+     ],
+     "checks": [
+      {
+       "call": "status_classes(['1.2.3.4 - - [x] \"GET /a\" 404 512', '5.6.7.8 - - [x] \"POST /b\" 200 10', 'junk'])",
+       "expect": [
+        {
+         "4xx": 1,
+         "2xx": 1
+        },
+        1
+       ]
+      },
+      {
+       "call": "status_classes([])",
+       "expect": [
+        {},
+        0
+       ]
+      }
+     ],
+     "hints": [
+      "Decide the one part of the line you need: the 3-digit code right after the quoted request.",
+      "A regex like '\"[A-Z]+ [^\"]*\" (\\d{3}) ' captures it; count unmatched lines instead of skipping them silently."
+     ]
+    },
+    {
+     "slug": "normalize-phone",
+     "title": "Normalise phone numbers",
+     "level": "Practice",
+     "statement": "Turn US phone numbers written any common way into 10 digits. Return None when it is not a valid US number.",
+     "starter": "def normalize_phone(text):\n    pass",
+     "solution": [
+      "def normalize_phone(text):",
+      "    digits = ''.join(ch for ch in text if ch.isdigit())",
+      "    if len(digits) == 11 and digits.startswith('1'):",
+      "        digits = digits[1:]",
+      "    return digits if len(digits) == 10 else None"
+     ],
+     "checks": [
+      {
+       "call": "normalize_phone('(480) 555-0199')",
+       "expect": "4805550199"
+      },
+      {
+       "call": "normalize_phone('+1 480.555.0199')",
+       "expect": "4805550199"
+      },
+      {
+       "call": "normalize_phone('12345')",
+       "expect": null
+      }
+     ],
+     "hints": [
+      "Strip everything that is not a digit first, then reason about the length.",
+      "11 digits starting with 1 is the country code: drop it. Anything other than 10 digits after that is invalid."
+     ]
+    }
+   ],
+   "walkthrough": {
+    "problem": "Count ERROR lines per hour in a log, and count the lines that cannot be read.",
+    "restate": "Lines look like 'date hh:mm:ss LEVEL message'. Group ERRORs by date and hour; count bad lines separately.",
+    "examples": [
+     {
+      "call": "errors_per_hour(['2026-01-01 10:05:00 ERROR disk', '2026-01-01 10:59:59 ERROR net', 'garbage', '2026-01-01 11:00:00 INFO ok'])",
+      "expect": [
+       {
+        "2026-01-01 10": 2
+       },
+       1
+      ],
+      "why": "two errors in hour 10; one unreadable line"
+     },
+     {
+      "call": "errors_per_hour(['2026-02-03 23:00:01 ERROR x', ''])",
+      "expect": [
+       {
+        "2026-02-03 23": 1
+       },
+       1
+      ],
+      "why": "an empty line is a bad line"
+     }
+    ],
+    "by_hand": [
+     "Decide the shape of a good line first.",
+     "For each line: does it match? No: count it as bad and move on. Never crash on one bad line.",
+     "Yes and it is an ERROR: add one to its date-and-hour bucket."
+    ],
+    "brute": {
+     "lines": [
+      "def errors_per_hour(lines):",
+      "    counts, bad = {}, 0",
+      "    for line in lines:",
+      "        parts = line.split(' ', 3)",
+      "        if len(parts) < 4 or parts[2] not in ('ERROR', 'WARN', 'INFO') or len(parts[1]) != 8:",
+      "            bad += 1",
+      "            continue",
+      "        if parts[2] == 'ERROR':",
+      "            key = parts[0] + ' ' + parts[1][:2]",
+      "            counts[key] = counts.get(key, 0) + 1",
+      "    return counts, bad"
+     ],
+     "cost": "O(n) too: split-based parsing works, but every rule has to be written out by hand."
+    },
+    "insight": "A regular expression states the whole shape of a good line in one place and gives the pieces back. Count what fails instead of silently dropping it."
+   }
   },
   {
    "id": "joins",
@@ -2025,6 +3192,16 @@
      [
       "Bo"
      ]
+    ],
+    "task": "Return the names of customers with no orders. Column: name.",
+    "steps": [
+     "Keep every customer: LEFT JOIN orders on the customer id",
+     "Customers without an order have NULL on the order side",
+     "Keep only those rows"
+    ],
+    "extra": [
+     "INSERT INTO customers VALUES (3, 'Cy'), (4, 'Di')",
+     "INSERT INTO orders VALUES (3), (3), (NULL)"
     ]
    },
    "problems": [
@@ -2033,30 +3210,82 @@
      "title": "Combine Two Tables (SQL)",
      "statement": "Each person with their address, if any.",
      "level": "Easy",
-     "url": "https://leetcode.com/problems/combine-two-tables/"
+     "url": "https://leetcode.com/problems/combine-two-tables/",
+     "hints": [
+      "Every person stays, address or not.",
+      "Person LEFT JOIN Address ON personId."
+     ]
     },
     {
      "slug": "customers-who-never-order",
      "title": "Customers Who Never Order (SQL)",
      "statement": "Customers with no orders.",
      "level": "Easy",
-     "url": "https://leetcode.com/problems/customers-who-never-order/"
+     "url": "https://leetcode.com/problems/customers-who-never-order/",
+     "hints": [
+      "Customers with no matching order row.",
+      "LEFT JOIN Orders and keep rows where Orders.customerId IS NULL (or NOT EXISTS)."
+     ]
     },
     {
      "slug": "employees-earning-more-than-their-managers",
      "title": "Employees Earning More Than Their Managers (SQL)",
      "statement": "A self-join on the same table.",
      "level": "Easy",
-     "url": "https://leetcode.com/problems/employees-earning-more-than-their-managers/"
+     "url": "https://leetcode.com/problems/employees-earning-more-than-their-managers/",
+     "hints": [
+      "The manager is also a row in the same table.",
+      "Self-join Employee e JOIN Employee m ON e.managerId = m.id WHERE e.salary > m.salary."
+     ]
     },
     {
      "slug": "trips-and-users",
      "title": "Trips and Users (SQL)",
      "statement": "Daily cancellation rate, leaving out banned users.",
      "level": "Hard",
-     "url": "https://leetcode.com/problems/trips-and-users/"
+     "url": "https://leetcode.com/problems/trips-and-users/",
+     "hints": [
+      "Exclude trips where either the client or the driver is banned, then a daily rate.",
+      "Join Users twice (client and driver), filter banned = 'No' and the date range, then ROUND(AVG(status != 'completed'), 2) per day."
+     ]
     }
-   ]
+   ],
+   "walkthrough": {
+    "problem": "List the customers who never placed an order.",
+    "restate": "Return names of customers whose id appears in no order.",
+    "examples": [
+     {
+      "call": "never_ordered([{'id': 1, 'name': 'Ana'}, {'id': 2, 'name': 'Bo'}], [{'customer_id': 1}])",
+      "expect": [
+       "Bo"
+      ],
+      "why": "Ana has an order"
+     },
+     {
+      "call": "never_ordered([{'id': 7, 'name': 'Cy'}], [])",
+      "expect": [
+       "Cy"
+      ],
+      "why": "no orders at all"
+     }
+    ],
+    "by_hand": [
+     "Make a list of the customer ids that appear in orders.",
+     "Go through the customers; keep the ones not on that list."
+    ],
+    "brute": {
+     "lines": [
+      "def never_ordered(customers, orders):",
+      "    out = []",
+      "    for c in customers:",
+      "        if not any(o['customer_id'] == c['id'] for o in orders):",
+      "            out.append(c['name'])",
+      "    return out"
+     ],
+     "cost": "O(customers x orders)."
+    },
+    "insight": "A set of ordered ids makes each check O(1). In SQL this is an anti-join: LEFT JOIN orders and keep rows where the order is NULL, or NOT EXISTS."
+   }
   },
   {
    "id": "streaming-files",
@@ -2106,7 +3335,109 @@
      "expect": 2
     }
    },
-   "problems": []
+   "problems": [
+    {
+     "slug": "max-amount-stream",
+     "title": "Largest amount in a huge CSV",
+     "level": "Practice",
+     "statement": "Return the largest 'amount' in a CSV too big for memory. Skip rows whose amount is not a number. Return None if there are none.",
+     "starter": "import csv, io\ndef max_amount(handle):\n    pass",
+     "solution": [
+      "import csv, io",
+      "def max_amount(handle):",
+      "    best = None",
+      "    for row in csv.DictReader(handle):",
+      "        try:",
+      "            value = float(row['amount'])",
+      "        except (TypeError, ValueError):",
+      "            continue",
+      "        if best is None or value > best:",
+      "            best = value",
+      "    return best"
+     ],
+     "checks": [
+      {
+       "call": "max_amount(io.StringIO('id,amount\\n1,5\\n2,x\\n3,9\\n'))",
+       "expect": 9.0
+      },
+      {
+       "call": "max_amount(io.StringIO('id,amount\\n1,\\n'))",
+       "expect": null
+      }
+     ],
+     "hints": [
+      "Keep only one number in memory: the best so far.",
+      "Read with csv.DictReader row by row; wrap float() in try/except and skip the rows that fail."
+     ]
+    },
+    {
+     "slug": "chunk-sums",
+     "title": "Sum every chunk of n rows",
+     "level": "Practice",
+     "statement": "Given an iterator of numbers (it could be endless), yield the sum of each consecutive chunk of n numbers; the last chunk may be shorter.",
+     "starter": "def chunk_sums(numbers, n):\n    pass",
+     "solution": [
+      "def chunk_sums(numbers, n):",
+      "    total, count = 0, 0",
+      "    for x in numbers:",
+      "        total += x",
+      "        count += 1",
+      "        if count == n:",
+      "            yield total",
+      "            total, count = 0, 0",
+      "    if count:",
+      "        yield total"
+     ],
+     "checks": [
+      {
+       "call": "list(chunk_sums(iter([1, 2, 3, 4, 5]), 2))",
+       "expect": [
+        3,
+        7,
+        5
+       ]
+      },
+      {
+       "call": "list(chunk_sums(iter([]), 3))",
+       "expect": []
+      }
+     ],
+     "hints": [
+      "You cannot call len() on an iterator, so count as you go.",
+      "Yield when the count reaches n and reset; after the loop, yield what is left if anything."
+     ]
+    }
+   ],
+   "walkthrough": {
+    "problem": "Count the rows with an id in a CSV that may be too big to load into memory.",
+    "restate": "Read the file a row at a time and count rows whose id is not empty.",
+    "examples": [
+     {
+      "call": "count_valid(io.StringIO('id,v\\n1,a\\n,b\\n3,c\\n'))",
+      "expect": 2,
+      "why": "the middle row has no id"
+     },
+     {
+      "call": "count_valid(io.StringIO('id,v\\n'))",
+      "expect": 0,
+      "why": "header only"
+     }
+    ],
+    "by_hand": [
+     "Read one row, check it, count it, forget it, read the next.",
+     "Memory stays the size of one row, however big the file is."
+    ],
+    "brute": {
+     "lines": [
+      "import csv, io",
+      "def count_valid(handle):",
+      "    rows = list(csv.DictReader(handle))",
+      "    return len([r for r in rows if r.get('id')])"
+     ],
+     "cost": "Correct, but holds every row in memory at once: a 20 GB file needs 20 GB."
+    },
+    "insight": "A generator (yield) hands rows over one at a time, so the count runs in constant memory. The same idea is chunked reads in Pandas or streaming in Spark."
+   }
   },
   {
    "id": "running-window",
@@ -2197,6 +3528,15 @@
       4,
       7.0
      ]
+    ],
+    "task": "Return day and the average of that day's and the previous day's amount as avg_2, ordered by day.",
+    "steps": [
+     "A window ordered by day keeps every row: AVG(amount) OVER (ORDER BY day ...)",
+     "Limit the window to this row and the one before: ROWS BETWEEN 1 PRECEDING AND CURRENT ROW",
+     "Order by day"
+    ],
+    "extra": [
+     "INSERT INTO sales VALUES (5, 0), (6, 11)"
     ]
    },
    "problems": [
@@ -2205,9 +3545,55 @@
      "title": "Restaurant Growth (SQL)",
      "statement": "A 7-day moving average of spending.",
      "level": "Medium",
-     "url": "https://leetcode.com/problems/restaurant-growth/"
+     "url": "https://leetcode.com/problems/restaurant-growth/",
+     "hints": [
+      "A 7-day window ending on each day, starting only once 7 days exist.",
+      "Total per day first; SUM(amount) OVER (ORDER BY visited_on ROWS BETWEEN 6 PRECEDING AND CURRENT ROW); keep days from the 7th on."
+     ]
     }
-   ]
+   ],
+   "walkthrough": {
+    "problem": "Return the moving average of the last `window` values at each point.",
+    "restate": "At each position, average up to the last `window` values (fewer at the start).",
+    "examples": [
+     {
+      "call": "moving_average([2, 4, 6, 8], 2)",
+      "expect": [
+       2.0,
+       3.0,
+       5.0,
+       7.0
+      ],
+      "why": "(2), (2+4)/2, (4+6)/2, (6+8)/2"
+     },
+     {
+      "call": "moving_average([5, 5, 5], 3)",
+      "expect": [
+       5.0,
+       5.0,
+       5.0
+      ],
+      "why": "a flat series"
+     }
+    ],
+    "by_hand": [
+     "Keep a running total of the values in the window.",
+     "Add the new value; if the window is now too long, subtract the oldest value.",
+     "Average = total / number of values in the window."
+    ],
+    "brute": {
+     "lines": [
+      "def moving_average(values, window):",
+      "    out = []",
+      "    for i in range(len(values)):",
+      "        part = values[max(0, i - window + 1): i + 1]",
+      "        out.append(sum(part) / len(part))",
+      "    return out"
+     ],
+     "cost": "O(n x window): every window is summed again."
+    },
+    "insight": "Only one value enters and one leaves each step, so update the total instead of re-adding. In SQL: AVG(x) OVER (ORDER BY day ROWS BETWEEN 6 PRECEDING AND CURRENT ROW)."
+   }
   }
  ]
 }

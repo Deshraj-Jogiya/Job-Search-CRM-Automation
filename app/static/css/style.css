@@ -1587,6 +1587,38 @@ html.light-theme .flag-warning {
     background: var(--input-bg); font-size: 0.9rem; color: var(--text-secondary); }
 .prep-summary strong { color: var(--text-primary); }
 .prep-random { display: grid; gap: 0.5rem; justify-items: start; }
+/* Coding tab: walkthrough, explain-aloud, in-browser editors, hints, timers, two-week plan */
+.prep-walk > li { margin-bottom: 0.7rem; }
+.prep-walk .prep-code { margin: 0.4rem 0; }
+.prep-explain:not(.prep-explained) .prep-code-line::before { visibility: hidden; }
+.prep-explain:not(.prep-explained) .prep-explain-steps { display: none; }
+.prep-notes-hidden .prep-notes, .prep-notes-hidden .prep-parsons, .prep-notes-hidden .prep-gap { display: none; }
+.prep-editor { width: 100%; box-sizing: border-box; font-family: var(--font-mono, ui-monospace, SFMono-Regular, Consolas, monospace);
+    font-size: 0.85rem; line-height: 1.55; tab-size: 4; white-space: pre; overflow-x: auto; padding: 0.6rem 0.8rem;
+    background: var(--input-bg); color: var(--text-primary); border: 1px solid var(--card-border); border-radius: var(--radius-md); }
+.prep-editor:focus { outline: 2px solid var(--accent-blue); outline-offset: 1px; }
+.prep-gap-code { margin: 0.3rem 0; }
+.prep-gap-code code:empty { display: none; }
+.prep-gap-code:has(code:empty) { display: none; }
+.prep-buttons { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0; }
+.prep-mode { border: 0; padding: 0; margin: 0 0 0.5rem; display: flex; flex-wrap: wrap; gap: 0.4rem 1.2rem; font-size: 0.9rem; }
+.prep-mode label { display: inline-flex; gap: 0.35rem; align-items: center; }
+.prep-run-out { font-size: 0.88rem; }
+.prep-run-ok { color: var(--accent-emerald); font-weight: 600; margin: 0.3rem 0; }
+.prep-run-bad { color: var(--accent-red); font-weight: 600; margin: 0.3rem 0; }
+.prep-run-list code { white-space: pre-wrap; word-break: break-word; }
+.prep-problems > li { margin-bottom: 1rem; }
+.prep-problems .prep-write { margin-top: 0.5rem; }
+.prep-hints { display: grid; gap: 0.35rem; justify-items: start; margin-top: 0.4rem; }
+.prep-hint { margin: 0; font-size: 0.9rem; line-height: 1.55; max-width: 72ch; }
+.prep-hint span { font-weight: 600; margin-right: 0.3rem; }
+.prep-timer { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin: 0.6rem 0; }
+.prep-timer-face { font-variant-numeric: tabular-nums; font-size: 1.3rem; font-weight: 600; min-width: 4.2rem; }
+.prep-timer-done .prep-timer-face { color: var(--accent-red); }
+.prep-timer [data-timer-note] { flex-basis: 100%; margin: 0; }
+.prep-plan > li { margin-bottom: 0.5rem; }
+.prep-plan-done { color: var(--text-muted); }
+.prep-plan-form { margin: 0.25rem 0 0; }
 
 @media (max-width: 600px) {
     .prep-tab { padding: 0.35rem 0.7rem; font-size: 0.85rem; }
@@ -1597,6 +1629,7 @@ html.light-theme .flag-warning {
 @media (max-width: 480px) {
     .prep-parsons-line button { width: auto; }
     .prep-rate button { width: auto; flex: 1 1 0; }
+    .prep-buttons button, .prep-timer button, .prep-hints button { width: auto; }
     .prep-rate-label, .prep-rate-status { flex-basis: 100%; }
 }
 
@@ -1751,3 +1784,4 @@ button[disabled] {
 .signup-choice legend { font-weight: 600; padding: 0 0.25rem; }
 .signup-choice .radio-row { display: flex; align-items: center; gap: 0.5rem; margin: 0.35rem 0; }
 .signup-choice .radio-row input { width: auto; margin: 0; }
+.prep-notes-hidden h3:has(+ .prep-parsons), .prep-notes-hidden h3:has(+ .prep-gap) { display: none; }
