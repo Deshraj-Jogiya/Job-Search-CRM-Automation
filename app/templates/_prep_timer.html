@@ -1,0 +1,10 @@
+{# Answer timer: 20 seconds for the short answer, 2 minutes for a full one, 5 for a deep dive. prep_coding.js runs it. #}
+{% set timer_marks = [{"at": 20, "say": "20 seconds: the short answer should be out."}, {"at": 120, "say": "2 minutes: finish with the result and stop, unless they ask for more."}, {"at": 300, "say": "5 minutes: stop. Ask which part they want to go deeper on."}] %}
+<div class="prep-timer" data-marks='{{ timer_marks | tojson }}'>
+    <span class="prep-timer-face" data-timer-face>0:00</span>
+    <button type="button" class="btn-secondary" data-timer-start="20">Short answer (20 s)</button>
+    <button type="button" class="btn-secondary" data-timer-start="120">Full answer (2 min)</button>
+    <button type="button" class="btn-secondary" data-timer-start="300">Deep dive (5 min)</button>
+    <button type="button" class="btn-secondary" data-timer-stop>Stop</button>
+    <p class="muted-note" data-timer-note role="status"></p>
+</div>

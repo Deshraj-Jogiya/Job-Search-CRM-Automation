@@ -1,0 +1,61 @@
+{% extends "_base.html" %}
+
+{% block title %}Career Pilot -- Interview Prep: Asked{% endblock %}
+{% block header_title %}<a href="/" class="plain-link">Career Pilot</a> / <a href="/interview-prep" class="plain-link">Interview Prep</a> / Asked{% endblock %}
+
+{% block content %}
+{% if message %}<div class="flash flash-ok" role="status">{{ message }}</div>{% endif %}
+{% if error %}<div class="flash flash-error" role="alert">{{ error }}</div>{% endif %}
+{% set active = "asked" %}{% include "_prep_tabs.html" %}
+
+{% if setup_error %}
+<section class="variant-block"><p class="muted-note">{{ setup_error }} <a href="/profile">Go to Profile</a></p></section>
+{% else %}
+<section class="variant-block prep-section">
+    <h2>Questions you were really asked</h2>
+    <p class="prep-lede">Right after a call, write down every question you remember. The ones that went badly come back tomorrow on the
+        Practice tab, and each one links to the closest prepared answers.</p>
+    {% if showcase_mode %}
+    <p class="muted-note">Adding questions is turned off in this public demo. The entries below are samples.</p>
+    {% else %}
+    <form method="post" action="/interview-prep/asked" class="prep-asked-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label>Question, as they asked it<textarea name="question" rows="2" maxlength="500" required></textarea></label>
+        <div class="prep-asked-row">
+            <label>Company<input type="text" name="company" maxlength="120"></label>
+            <label>Date<input type="date" name="asked_on" value="{{ today }}" max="{{ today }}"></label>
+            <label>How did it go?<select name="went">{% for value, label in ratings.items() %}<option value="{{ value }}"{% if value == 2 %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+        </div>
+        <label>What you said, and what you wish you had said<textarea name="note" rows="3" maxlength="2000"></textarea></label>
+        <button type="submit">Save question</button>
+    </form>
+    {% endif %}
+</section>
+
+<section class="variant-block prep-section">
+    <h2>Your log <span class="prep-date">{{ entries | length }}</span></h2>
+    {% if not entries %}<p class="muted-note">Nothing logged yet.</p>{% endif %}
+    {% for e in entries %}
+    <details class="prep-more-item prep-question" id="log-{{ e.id }}">
+        <summary>{{ e.q }} <span class="prep-date">{{ e.company }}{% if e.company %}, {% endif %}{{ e.asked_on }}</span></summary>
+        <div class="prep-answer-body">
+            <p><strong>How it went:</strong> {{ ratings[e.went] }}</p>
+            {% if e.note %}<p>{{ e.note }}</p>{% endif %}
+            {% if e.related %}<p><strong>Prepared answers close to this:</strong></p>
+            <ul class="prep-list">{% for q in e.related %}<li><a href="/interview-prep/questions#q-{{ q.id }}">{{ q.q }}</a></li>{% endfor %}</ul>
+            {% else %}<p class="muted-note">No prepared question is close to this one. Write your answer in the note, then practise it.</p>{% endif %}
+            {% set key = "log:" ~ e.id %}{% set back = "/interview-prep/asked#log-" ~ e.id %}{% include "_prep_rate.html" %}
+            {% if not showcase_mode %}
+            <form method="post" action="/interview-prep/asked/{{ e.id }}/delete">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <button type="submit" class="btn-secondary">Remove</button>
+            </form>
+            {% endif %}
+        </div>
+    </details>
+    {% endfor %}
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}<script src="/static/js/prep_practice.js"></script>{% endblock %}

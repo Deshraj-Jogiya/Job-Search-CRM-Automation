@@ -15,6 +15,7 @@
     <h2>Common questions</h2>
     <p class="prep-lede">Process questions, concept questions and "X versus Y" questions, each with one answer shape. Try to answer out loud
         before opening the answer.</p>
+    {% include "_prep_timer.html" %}
     <div class="prep-three-col">
         {% for kind, label in [("process", "Process (how do you...)"), ("concept", "Concept (explain...)"), ("difference", "Difference (X versus Y)")] %}
         <div>
@@ -77,4 +78,5 @@
 {% endif %}
 {% endblock %}
 
-{% block scripts %}<script src="/static/js/prep_practice.js"></script>{% endblock %}
+{% block scripts %}<script src="/static/js/prep_practice.js"></script>
+<script src="/static/js/prep_coding.js"></script>{% endblock %}

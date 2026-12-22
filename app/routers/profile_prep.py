@@ -6,6 +6,7 @@ it is kept in step with the profile.
 """
 
 import json
+from datetime import date
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Form, Request
@@ -216,10 +217,11 @@ def coding_page(request: Request, db: Session = Depends(get_db)):
 @router.get("/practice", response_class=HTMLResponse)
 def practice_page(request: Request, db: Session = Depends(get_db)):
     try:
-        profile, variant, _ = _context(db)
+        profile, variant, drafted = _context(db)
     except ProfilePrepServiceError as e:
         return _setup_error(request, "prep_practice.html", e)
-    keys = prep_content.all_card_keys(profile)
+    log = drafted.get("question_log") or []
+    keys = prep_content.all_card_keys(profile, log)
     rows = _practice(db, variant.id)
     due = [] if is_showcase_mode() else prep_practice_service.due(db, variant.id, set(keys))
     groups = {
@@ -227,12 +229,13 @@ def practice_page(request: Request, db: Session = Depends(get_db)):
         "Questions": [k for k in keys if k.startswith("qb:")],
         "Coding patterns": [k for k in keys if k.startswith("pat:")],
         "Coding problems": [k for k in keys if k.startswith("code:")],
+        "Asked in interviews": [k for k in keys if k.startswith("log:")],
     }
     return render(request, "prep_practice.html", {
         "setup_error": None,
-        "due": [dict(prep_content.describe_key(r.card_key, profile), key=r.card_key, row=r) for r in due],
+        "due": [dict(prep_content.describe_key(r.card_key, profile, log), key=r.card_key, row=r) for r in due],
         "summary": {name: prep_practice_service.summary(rows, ks) for name, ks in groups.items()},
-        "all_items": [dict(prep_content.describe_key(k, profile), key=k) for k in keys],
+        "all_items": [dict(prep_content.describe_key(k, profile, log), key=k) for k in keys],
         "ratings": prep_practice_service.RATINGS, "intervals": prep_practice_service.INTERVAL_DAYS,
         "message": request.query_params.get("message"), "error": request.query_params.get("error"),
     })
@@ -256,6 +259,57 @@ def practice_rate(card_key: str = Form(...), rating: int = Form(...), back: str 
         return RedirectResponse(url=f"{path}?message={quote('Marked done.')}" + (f"#{anchor}" if anchor else ""), status_code=303)
     return RedirectResponse(url=f"{path}?message={quote(f'Next review in {days} day' + ('s' if days != 1 else '') + '.')}"
                             + (f"#{anchor}" if anchor else ""), status_code=303)
+
+
+@router.get("/asked", response_class=HTMLResponse)
+def asked_page(request: Request, db: Session = Depends(get_db)):
+    try:
+        _, variant, drafted = _context(db)
+    except ProfilePrepServiceError as e:
+        return _setup_error(request, "prep_asked.html", e)
+    log = sorted(drafted.get("question_log") or [], key=lambda e: e["asked_on"], reverse=True)
+    return render(request, "prep_asked.html", {
+        "setup_error": None, "entries": [dict(e, related=prep_content.closest_questions(e["q"])) for e in log],
+        "practice": _practice(db, variant.id), "ratings": prep_practice_service.RATINGS, "today": date.today().isoformat(),
+        "message": request.query_params.get("message"), "error": request.query_params.get("error"),
+    })
+
+
+@router.post("/asked")
+def asked_save(question: str = Form(""), company: str = Form(""), asked_on: str = Form(""), went: int = Form(...),
+               note: str = Form(""), db: Session = Depends(get_db)):
+    """Log one question from a real interview. How it went also puts it on the review schedule, so a question that
+    went badly comes back tomorrow."""
+    if is_showcase_mode():
+        return _back("/interview-prep/asked", error="Editing is turned off in this public demo.")
+    if not question.strip():
+        return _back("/interview-prep/asked", error="Write the question first.")
+    if went not in prep_practice_service.RATINGS:
+        return _back("/interview-prep/asked", error="Pick how it went.")
+    try:
+        asked_on = date.fromisoformat(asked_on).isoformat()
+    except ValueError:
+        asked_on = date.today().isoformat()
+    _, variant, drafted = _context(db)
+    log = drafted.get("question_log") or []
+    entry = prep_content.new_log_entry(company, question, went, note, asked_on)
+    known = any(e["id"] == entry["id"] for e in log)
+    log = [e for e in log if e["id"] != entry["id"]] + [entry]
+    profile_prep_service.save_general_section(db, variant.id, "question_log", log)
+    if not known:
+        prep_practice_service.rate(db, variant.id, "log:" + entry["id"], went)
+    return RedirectResponse(url=f"/interview-prep/asked?message={quote('Saved and added to your review list.')}#log-{entry['id']}",
+                            status_code=303)
+
+
+@router.post("/asked/{entry_id}/delete")
+def asked_delete(entry_id: str, db: Session = Depends(get_db)):
+    if is_showcase_mode():
+        return _back("/interview-prep/asked", error="Editing is turned off in this public demo.")
+    _, variant, drafted = _context(db)
+    log = [e for e in drafted.get("question_log") or [] if e["id"] != entry_id]
+    profile_prep_service.save_general_section(db, variant.id, "question_log", log)
+    return _back("/interview-prep/asked", message="Removed.")
 
 
 @router.post("/auto-refresh")

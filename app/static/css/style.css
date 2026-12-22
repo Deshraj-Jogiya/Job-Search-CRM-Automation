@@ -1785,3 +1785,8 @@ button[disabled] {
 .signup-choice .radio-row { display: flex; align-items: center; gap: 0.5rem; margin: 0.35rem 0; }
 .signup-choice .radio-row input { width: auto; margin: 0; }
 .prep-notes-hidden h3:has(+ .prep-parsons), .prep-notes-hidden h3:has(+ .prep-gap) { display: none; }
+.prep-asked-form { display: grid; gap: 0.7rem; margin-top: 0.8rem; }
+.prep-asked-form label { display: grid; gap: 0.25rem; font-size: 0.9rem; color: var(--text-secondary); }
+.prep-asked-form textarea, .prep-asked-form input, .prep-asked-form select { width: 100%; box-sizing: border-box; }
+.prep-asked-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.7rem; }
+.prep-asked-form button { justify-self: start; }

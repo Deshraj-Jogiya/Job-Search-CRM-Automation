@@ -254,16 +254,17 @@ def questions_for_posting(job_description: str, limit: int = 8) -> list[dict]:
 
 # --------------------------------------------------------------------------- practice keys
 
-def all_card_keys(profile: dict | None = None) -> list[str]:
+def all_card_keys(profile: dict | None = None, question_log: list[dict] | None = None) -> list[str]:
     keys = ["qb:" + q["id"] for q in all_questions()]
     keys += ["pat:" + p["id"] for p in coding_practice()["patterns"]]
     keys += ["code:" + p["slug"] for p in all_problems()]
     if profile:
         keys += ["dd:" + e["key"] for e in profile_items(profile)]
+    keys += ["log:" + e["id"] for e in question_log or []]
     return keys
 
 
-def describe_key(key: str, profile: dict | None = None) -> dict:
+def describe_key(key: str, profile: dict | None = None, question_log: list[dict] | None = None) -> dict:
     """What a practice key points at: a label and a link."""
     kind, _, ident = key.partition(":")
     if kind == "qb":
@@ -276,6 +277,9 @@ def describe_key(key: str, profile: dict | None = None) -> dict:
         p = next((p for p in all_problems() if p["slug"] == ident), None)
         return {"label": p["title"] if p else ident, "group": "Problem", "href": (p.get("url") or f"/interview-prep/coding#code-{p['slug']}") if p else "/interview-prep/coding",
                 "external": bool(p and p.get("url"))}
+    if kind == "log":
+        e = next((e for e in question_log or [] if e["id"] == ident), None)
+        return {"label": e["q"] if e else ident, "group": "Asked in an interview", "href": f"/interview-prep/asked#log-{ident}"}
     if kind == "dd":
         entry = next((e for e in profile_items(profile or {}) if e["key"] == ident), None)
         return {"label": entry["title"] if entry else ident, "group": "Deep dive", "href": f"/interview-prep/deep-dives#{ident}"}
@@ -304,3 +308,35 @@ def sql_job(pattern: dict) -> dict | None:
         return None
     return {"comments": [f"-- {n}. {text}" for n, text in enumerate(sql["steps"], 1)], "signature": "",
             "setup": sql["setup"], "extra": sql["extra"], "reference": sql["query"], "checks": []}
+
+
+_COMMON_WORDS = frozenset(
+    "a an and are as at be to if not between by can difference do does did for from had has have how i in is it its me my of on or "
+    "tell explain describe walk through what when where which who why will with would you your about use used using versus vs "
+    "time give example should handle work works deal want need here there this that good make made know get any some "
+    "experience our we they".split())
+
+
+def _words(text: str) -> set[str]:
+    words = re.findall(r"[a-z0-9+#]+", text.lower())
+    return {w[:-1] if len(w) > 3 and w.endswith("s") and not w.endswith("ss") else w for w in words} - _COMMON_WORDS
+
+
+def closest_questions(text: str, limit: int = 3) -> list[dict]:
+    """Bank questions about the same thing as a question someone was asked, best first. Words that appear in few bank
+    questions count for more, and at least one of the question's own words must match."""
+    asked = _words(text)
+    if not asked:
+        return []
+    bank = [(q, _words(q["q"] + " " + q["id"].replace("-", " "))) for q in all_questions()]
+    seen_in = {w: sum(1 for _, words in bank if w in words) for w in asked}
+    scored = [(sum(1 / seen_in[w] for w in asked & words) / len(words) ** 0.5, q) for q, words in bank if asked & words]
+    scored.sort(key=lambda pair: -pair[0])
+    return [q for score, q in scored[:limit] if score >= 0.1 and score >= 0.4 * scored[0][0]]
+
+
+def new_log_entry(company: str, question: str, went: int, note: str, asked_on: str) -> dict:
+    """One question from a real interview. `went` uses the practice ratings (1 could not, 2 shaky, 3 solid)."""
+    seed = f"{asked_on}|{company}|{question}".encode()
+    return {"id": hashlib.sha256(seed).hexdigest()[:12], "company": company.strip()[:120], "q": question.strip()[:500],
+            "went": went, "note": note.strip()[:2000], "asked_on": asked_on}

@@ -6,6 +6,7 @@
         ("/interview-prep/questions", "Questions", "questions"),
         ("/interview-prep/coding", "Coding", "coding"),
         ("/interview-prep/practice", "Practice", "practice"),
+        ("/interview-prep/asked", "Asked", "asked"),
     ] %}
     <a href="{{ href }}" class="prep-tab{{ ' prep-tab-active' if active == id }}"{% if active == id %} aria-current="page"{% endif %}>{{ label }}</a>
     {% endfor %}

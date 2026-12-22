@@ -439,6 +439,1357 @@
    ]
   },
   {
+   "id": "sql",
+   "title": "SQL",
+   "kind": "concept",
+   "questions": [
+    {
+     "id": "sql-execution-order",
+     "q": "In what order does SQL run a query?",
+     "definition": "The logical order is FROM and JOIN, WHERE, GROUP BY, HAVING, window functions and SELECT, DISTINCT, ORDER BY, then LIMIT.",
+     "picture": "You write the shopping list first, but the shop fills the cart in its own order.",
+     "how": [
+      "WHERE runs before grouping, so it cannot use SUM or COUNT. HAVING runs after grouping, so it can.",
+      "A window function is worked out after WHERE, GROUP BY and HAVING, which is why you filter on it from an outer query or a CTE.",
+      "The database may physically run it differently, but the result must match this order."
+     ],
+     "use_when": "Whenever a query fails with 'column does not exist' or 'aggregate not allowed in WHERE'.",
+     "trade_offs": "It is a model for reasoning about results, not about speed. For speed, read the query plan.",
+     "follow_ups": [
+      {
+       "q": "Why can ORDER BY use a column alias but WHERE cannot?",
+       "a": "The alias is created in SELECT, which comes after WHERE and before ORDER BY."
+      }
+     ],
+     "tags": [
+      "SQL",
+      "PostgreSQL",
+      "query"
+     ]
+    },
+    {
+     "id": "window-functions",
+     "q": "What is a window function?",
+     "definition": "A calculation across rows related to the current row that keeps every row, unlike GROUP BY, which folds them into one.",
+     "picture": "Looking left and right along the queue while keeping your own place in it.",
+     "how": [
+      "OVER says which rows to look at: PARTITION BY splits them into groups, ORDER BY sets the order inside a group.",
+      "A frame such as ROWS BETWEEN 6 PRECEDING AND CURRENT ROW limits it to a moving range.",
+      "ROW_NUMBER, RANK and DENSE_RANK number rows. LAG and LEAD read a neighbour. SUM and AVG give running totals and averages."
+     ],
+     "use_when": "Latest row per key, top N per group, change since the previous row, running totals, sessions.",
+     "trade_offs": "Needs a sort per partition, so it is costly on large data without a helpful index or layout.",
+     "follow_ups": [
+      {
+       "q": "What is the default frame when you add ORDER BY?",
+       "a": "From the start of the partition to the current row's peers (RANGE), so ties are added together. Say ROWS when you want row by row."
+      }
+     ],
+     "tags": [
+      "SQL",
+      "window functions",
+      "analytics",
+      "Spark SQL"
+     ]
+    },
+    {
+     "id": "sql-joins",
+     "q": "Explain the join types.",
+     "definition": "A join pairs rows of two tables on a condition. The type decides what happens to rows without a partner.",
+     "picture": "Matching two guest lists: only people on both, everyone on the left list, or everyone on either.",
+     "how": [
+      "INNER keeps matches only. LEFT keeps every left row and fills NULL on the right. FULL keeps both sides. CROSS pairs everything with everything.",
+      "An anti-join (NOT EXISTS, or LEFT JOIN with IS NULL) finds rows with no match.",
+      "If the right side has several matches, the left row is repeated. That is the usual cause of inflated totals."
+     ],
+     "use_when": "Any time facts and descriptions live in different tables.",
+     "trade_offs": "Joining before removing duplicates multiplies rows. Check the row count before and after.",
+     "follow_ups": [
+      {
+       "q": "How do you spot a join that duplicated rows?",
+       "a": "Compare COUNT(*) with COUNT(DISTINCT key) after the join, and test that the join key is unique on the side that should be."
+      },
+      {
+       "q": "What if you filter the right table in WHERE after a LEFT JOIN?",
+       "a": "Rows with no match have NULL there, so the filter drops them and it becomes an inner join. Put the condition in ON."
+      }
+     ],
+     "tags": [
+      "SQL",
+      "joins",
+      "data modeling"
+     ]
+    },
+    {
+     "id": "sql-indexes",
+     "q": "What is a database index?",
+     "definition": "A separate sorted structure, usually a B-tree, that finds rows by a column without reading the whole table.",
+     "picture": "The index at the back of a book.",
+     "how": [
+      "The database walks the tree to the matching values, then fetches those rows.",
+      "A composite index on (a, b) helps filters on a, or on a and b, but generally not on b alone.",
+      "Wrapping the column in a function, or LIKE '%x', usually stops a plain index from being used."
+     ],
+     "use_when": "Columns used often in WHERE, JOIN or ORDER BY that narrow the result to few rows.",
+     "trade_offs": "Reads get faster, writes get slower, and each index takes space. For a filter that matches most of the table a full scan is better.",
+     "follow_ups": [
+      {
+       "q": "How do you know an index is used?",
+       "a": "Run EXPLAIN ANALYZE and look for an index scan, then compare estimated and actual rows."
+      }
+     ],
+     "tags": [
+      "SQL",
+      "PostgreSQL",
+      "database",
+      "performance"
+     ]
+    },
+    {
+     "id": "sql-nulls",
+     "q": "How does NULL behave in SQL?",
+     "definition": "NULL means unknown, so comparing anything with it gives unknown, not true or false.",
+     "picture": "A sealed envelope: you cannot say it equals another sealed envelope.",
+     "how": [
+      "x = NULL never matches. Use IS NULL.",
+      "COUNT(*) counts rows, COUNT(col) skips NULLs, and SUM and AVG skip them too.",
+      "NOT IN with a NULL in the list returns no rows. NOT EXISTS is the safe form."
+     ],
+     "use_when": "Every query on real data, above all averages and anti-joins.",
+     "trade_offs": "COALESCE to 0 changes an average. Decide whether missing means zero or unknown first.",
+     "follow_ups": [
+      {
+       "q": "Two NULLs in GROUP BY?",
+       "a": "They are put in one group, even though NULL = NULL is not true."
+      }
+     ],
+     "tags": [
+      "SQL",
+      "data quality"
+     ]
+    },
+    {
+     "id": "ctes",
+     "q": "CTE, subquery, temp table or view: when do you use which?",
+     "definition": "Four ways to name an intermediate result. They differ in how long it lives and whether it is stored.",
+     "picture": "A sticky note, a note inside a note, a whiteboard for the day, and a saved recipe.",
+     "how": [
+      "A CTE (WITH) names a step inside one query and makes it readable top to bottom. It can also be recursive.",
+      "A temp table stores the rows for the session, so it can be reused and indexed.",
+      "A view stores only the query. A materialized view stores the result and must be refreshed."
+     ],
+     "use_when": "CTE by default, temp table when a costly step is used several times, view for a definition many people share.",
+     "trade_offs": "Some engines run a CTE again each time it is referenced, others compute it once. Check the plan if it is slow.",
+     "follow_ups": [
+      {
+       "q": "When is a recursive CTE needed?",
+       "a": "Hierarchies of unknown depth, such as an org chart or a parts list."
+      }
+     ],
+     "tags": [
+      "SQL",
+      "dbt",
+      "analytics engineering"
+     ]
+    },
+    {
+     "id": "transactions-acid",
+     "q": "What is a transaction, and what does ACID mean?",
+     "definition": "A group of changes that succeeds or fails as one. ACID: atomic, consistent, isolated, durable.",
+     "picture": "A bank transfer: both sides change or neither does.",
+     "how": [
+      "Atomic: all or nothing. Consistent: constraints hold before and after.",
+      "Isolated: parallel transactions do not see each other's half-done work, to the degree the isolation level promises.",
+      "Durable: once committed, it survives a crash."
+     ],
+     "use_when": "Several writes that belong together, such as loading a table and recording that it was loaded.",
+     "trade_offs": "Stronger isolation means more waiting or more retries.",
+     "follow_ups": [
+      {
+       "q": "Name one isolation problem.",
+       "a": "A non-repeatable read: the same query inside one transaction returns different values because another one committed in between."
+      }
+     ],
+     "tags": [
+      "SQL",
+      "PostgreSQL",
+      "database",
+      "OLTP"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "python",
+   "title": "Python for data work",
+   "kind": "concept",
+   "questions": [
+    {
+     "id": "python-generators",
+     "q": "What is a generator and why use one?",
+     "definition": "A function that yields values one at a time and remembers where it stopped, instead of building a full list.",
+     "picture": "A tap instead of a bucket.",
+     "how": [
+      "Each next() runs the function to its next yield.",
+      "Only the current item sits in memory, so a file larger than memory can be processed.",
+      "Generators chain: read lines, parse, filter, each step pulling one item."
+     ],
+     "use_when": "Large files, API pages, streams.",
+     "trade_offs": "It can be read only once, has no length, and is harder to inspect while debugging.",
+     "follow_ups": [
+      {
+       "q": "Generator expression versus list comprehension?",
+       "a": "Round brackets give a lazy generator, square brackets build the whole list now."
+      }
+     ],
+     "tags": [
+      "Python",
+      "memory",
+      "data pipelines"
+     ]
+    },
+    {
+     "id": "python-gil",
+     "q": "Threads, processes or asyncio?",
+     "definition": "Three ways to do several things at once. In standard CPython the GIL lets one thread run Python code at a time, so threads help with waiting, not with computing.",
+     "picture": "One cook with many pots (async), several cooks sharing one knife (threads), or several kitchens (processes).",
+     "how": [
+      "Waiting on many network calls: asyncio, or threads if the library is not async.",
+      "Heavy Python computation: multiprocessing, since each process has its own interpreter.",
+      "NumPy and similar libraries often release the GIL inside their compiled code, so threads can help there."
+     ],
+     "use_when": "Decide by the bottleneck: waiting or computing.",
+     "trade_offs": "Processes copy data between them, async needs async libraries all the way down, threads need locks around shared data.",
+     "follow_ups": [
+      {
+       "q": "What happens if you call a blocking function inside async code?",
+       "a": "The whole event loop stops until it returns. Run it in a thread instead."
+      }
+     ],
+     "tags": [
+      "Python",
+      "asyncio",
+      "FastAPI",
+      "concurrency"
+     ]
+    },
+    {
+     "id": "python-mutability",
+     "q": "What does mutable mean, and what is the default-argument trap?",
+     "definition": "A mutable object (list, dict, set) can change in place. An immutable one (int, str, tuple) cannot.",
+     "picture": "A whiteboard versus a printed page.",
+     "how": [
+      "Two names can point to the same list, so a change through one shows through the other.",
+      "A default argument is created once, when the function is defined. def f(x=[]) shares that list across calls. Use None and create it inside.",
+      "Dict keys must be hashable, so a tuple works and a list does not."
+     ],
+     "use_when": "Whenever a function changes something it was given.",
+     "trade_offs": "Copying is safe but costs memory. copy() is shallow: nested lists are still shared, deepcopy copies them too.",
+     "follow_ups": [
+      {
+       "q": "is versus ==?",
+       "a": "is checks for the same object, == checks for equal value. Use is only for None and similar single objects."
+      }
+     ],
+     "tags": [
+      "Python",
+      "debugging"
+     ]
+    },
+    {
+     "id": "python-data-structures",
+     "q": "List, tuple, set or dict: how do you choose?",
+     "definition": "List for ordered items that change, tuple for a fixed record, set for unique membership, dict for lookup by key.",
+     "picture": "A queue, a stamped form, a guest list, and a phone book.",
+     "how": [
+      "Checking 'x in list' reads the list, O(n). In a set or dict it is O(1) on average.",
+      "Adding to the end of a list is O(1), inserting at the front is O(n). Use deque for both ends.",
+      "Dicts keep insertion order."
+     ],
+     "use_when": "Repeated lookups inside a loop are the sign to build a set or dict first.",
+     "trade_offs": "Sets and dicts use more memory and need hashable keys.",
+     "follow_ups": [
+      {
+       "q": "How would you remove duplicates and keep the order?",
+       "a": "list(dict.fromkeys(items))."
+      }
+     ],
+     "tags": [
+      "Python",
+      "Data Structures & Algorithms",
+      "performance"
+     ]
+    },
+    {
+     "id": "pandas-performance",
+     "q": "Your Pandas code is slow or runs out of memory. What do you do?",
+     "definition": "Measure first, then replace row loops with column operations, shrink the types, and read less data.",
+     "picture": "Moving boxes with a trolley instead of one at a time.",
+     "how": [
+      "Replace iterrows and apply(axis=1) with vectorized expressions, merge, or groupby.",
+      "Read only the columns needed, use category for repeated text and smaller number types, and prefer Parquet to CSV.",
+      "Too big for memory: read in chunks, push the work into SQL or DuckDB, or move to Spark."
+     ],
+     "use_when": "Before moving to a cluster. Most slow Pandas code is a row loop.",
+     "trade_offs": "Vectorized code can be harder to read and builds temporary arrays, so a chain of steps can peak above the data's own size.",
+     "follow_ups": [
+      {
+       "q": "What is SettingWithCopyWarning about?",
+       "a": "You may be writing to a temporary copy, so the original does not change. Use df.loc[rows, col] = value."
+      }
+     ],
+     "tags": [
+      "Pandas",
+      "NumPy",
+      "Python",
+      "performance"
+     ]
+    },
+    {
+     "id": "python-decorators",
+     "q": "What is a decorator? A context manager?",
+     "definition": "A decorator wraps a function to add behaviour around it. A context manager runs setup and cleanup around a block with 'with'.",
+     "picture": "Gift wrap around a function, and a door that closes itself.",
+     "how": [
+      "A decorator takes a function and returns a new one. functools.wraps keeps its name and docstring.",
+      "A context manager runs __enter__ first and __exit__ last, even when the block raises an error.",
+      "contextlib.contextmanager builds one from a function with a single yield."
+     ],
+     "use_when": "Decorators: retries, caching, timing, auth checks. Context managers: files, database sessions, locks.",
+     "trade_offs": "Several stacked decorators hide the real flow and make debugging harder.",
+     "follow_ups": [
+      {
+       "q": "Give a real use in a pipeline.",
+       "a": "A retry decorator with growing waits on a flaky API call, and a database session that rolls back on error."
+      }
+     ],
+     "tags": [
+      "Python",
+      "FastAPI",
+      "software engineering"
+     ]
+    },
+    {
+     "id": "python-errors",
+     "q": "How do you handle errors and retries in a pipeline?",
+     "definition": "Catch only what you can act on, retry only what may pass next time, and let the rest fail loudly.",
+     "picture": "A courier tries again when nobody is home, not when the address does not exist.",
+     "how": [
+      "Timeouts, 429 and 5xx: retry with growing waits plus a random part, up to a limit.",
+      "Bad input or 401: do not retry. Set the record aside with its reason, or stop.",
+      "Log enough to find the record, and make the write safe to repeat."
+     ],
+     "use_when": "Every network call and every load step.",
+     "trade_offs": "Too many retries hide a real outage and add load to a struggling service.",
+     "follow_ups": [
+      {
+       "q": "Why is 'except: pass' bad?",
+       "a": "It hides everything, including typos and Ctrl+C, so the job reports success on missing data."
+      }
+     ],
+     "tags": [
+      "Python",
+      "data pipelines",
+      "reliability",
+      "APIs"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "data-engineering",
+   "title": "Data engineering concepts",
+   "kind": "concept",
+   "questions": [
+    {
+     "id": "star-schema",
+     "q": "Explain a star schema.",
+     "definition": "A warehouse design with one fact table of measurable events in the middle, joined to dimension tables that describe them.",
+     "picture": "A receipt (the fact) linked to the customer, the product, the store and the date (the dimensions).",
+     "how": [
+      "Choose the grain: what one row in the fact table means.",
+      "Put the measures (amounts, counts) in the fact table with keys to each dimension.",
+      "Put the descriptive attributes in the dimension tables."
+     ],
+     "use_when": "Analytics and BI, where queries filter and group by descriptive attributes.",
+     "trade_offs": "Simple, fast queries, at the cost of some duplicated data in the dimensions.",
+     "follow_ups": [
+      {
+       "q": "What is grain?",
+       "a": "What one fact row represents, such as one order line per day. Choosing it first stops double counting."
+      }
+     ],
+     "tags": [
+      "data modeling",
+      "data warehouse",
+      "data warehousing",
+      "business intelligence",
+      "Power BI"
+     ]
+    },
+    {
+     "id": "scd",
+     "q": "What are slowly changing dimensions?",
+     "definition": "Ways of handling dimension attributes that change over time, such as a customer moving city.",
+     "picture": "Deciding whether history is overwritten or kept.",
+     "how": [
+      "Type 1: overwrite; no history.",
+      "Type 2: add a new row with valid-from and valid-to dates and a current flag; full history.",
+      "Type 3: keep the previous value in an extra column; limited history."
+     ],
+     "use_when": "Type 2 whenever reports must show what was true at the time.",
+     "trade_offs": "Type 2 keeps history but grows the table and needs date-aware joins.",
+     "follow_ups": [
+      {
+       "q": "How do you join a fact to a type 2 dimension?",
+       "a": "On the business key where the fact's date falls between valid-from and valid-to."
+      }
+     ],
+     "tags": [
+      "data modeling",
+      "data warehouse",
+      "data warehousing",
+      "dbt"
+     ]
+    },
+    {
+     "id": "idempotency",
+     "q": "What is an idempotent pipeline?",
+     "definition": "One that gives the same result whether it runs once or many times for the same input.",
+     "picture": "Pressing a lift button twice still calls one lift.",
+     "how": [
+      "Write with MERGE or upsert on a key, or overwrite a whole partition, instead of appending.",
+      "Make each run depend only on its inputs and its date, not on what ran before."
+     ],
+     "use_when": "Every production pipeline: retries and backfills then become safe.",
+     "trade_offs": "Upserts cost more than appends, but avoid duplicates and manual clean-up.",
+     "follow_ups": [
+      {
+       "q": "How does it help a backfill?",
+       "a": "You can rerun any date range and it replaces those days instead of doubling them."
+      }
+     ],
+     "tags": [
+      "data pipelines",
+      "Airflow",
+      "ETL"
+     ]
+    },
+    {
+     "id": "partitioning",
+     "q": "What is partitioning, and why does it matter?",
+     "definition": "Splitting a table's data into parts by a column (often date), so queries read only the parts they need.",
+     "picture": "Filing papers into folders by month so you open one folder instead of the whole cabinet.",
+     "how": [
+      "Choose a column queries filter on, usually a date.",
+      "Store each value's rows separately.",
+      "Queries that filter on it skip the other partitions (pruning)."
+     ],
+     "use_when": "Large tables with a common filter.",
+     "trade_offs": "Too many tiny partitions slow things down; choose a column with moderate cardinality.",
+     "follow_ups": [
+      {
+       "q": "Partitioning or clustering?",
+       "a": "Partitioning splits the data into separate parts; clustering or sort keys order the data inside them. They are often used together."
+      }
+     ],
+     "tags": [
+      "Spark",
+      "PySpark",
+      "data lake",
+      "BigQuery",
+      "Snowflake",
+      "optimization",
+      "Databricks"
+     ]
+    },
+    {
+     "id": "parquet",
+     "q": "Why is Parquet used so much?",
+     "definition": "A columnar file format: data is stored column by column, compressed, with the schema and statistics in the file.",
+     "picture": "Reading one column of a spreadsheet without opening the other columns.",
+     "how": [
+      "Values of one column are stored together, so they compress well.",
+      "Queries read only the columns they need.",
+      "Per-chunk min/max statistics let readers skip data that cannot match."
+     ],
+     "use_when": "Analytics storage in data lakes and lakehouses.",
+     "trade_offs": "Fast to read and small, but not suited to frequent single-row updates; table formats such as Delta or Iceberg add that on top.",
+     "follow_ups": [
+      {
+       "q": "Parquet or CSV?",
+       "a": "Parquet for analytics: typed, compressed, columnar. CSV only for simple exchange."
+      }
+     ],
+     "tags": [
+      "data lake",
+      "Spark",
+      "lakehouse",
+      "Databricks"
+     ]
+    },
+    {
+     "id": "cdc",
+     "q": "What is change data capture?",
+     "definition": "Capturing the inserts, updates and deletes from a source database as a stream of changes, usually from its transaction log.",
+     "picture": "Reading the database's own diary instead of photographing the whole database every night.",
+     "how": [
+      "A connector (such as Debezium) reads the log.",
+      "Each change becomes an event with the before and after values.",
+      "Downstream, the changes are merged into the target table."
+     ],
+     "use_when": "Keeping a warehouse in near real time with a busy source, without heavy full extracts.",
+     "trade_offs": "Low load on the source and fresh data, but more moving parts; deletes and schema changes need care.",
+     "follow_ups": [],
+     "tags": [
+      "data pipelines",
+      "Kafka",
+      "ELT",
+      "PostgreSQL"
+     ]
+    },
+    {
+     "id": "orchestration",
+     "q": "What does an orchestrator like Airflow do?",
+     "definition": "It schedules and runs pipeline tasks in dependency order, retries failures and shows what ran.",
+     "picture": "A conductor who starts each section when the one before it has finished.",
+     "how": [
+      "Define tasks and their dependencies as a DAG (directed acyclic graph).",
+      "The scheduler runs each task when its upstream tasks succeed.",
+      "Failures retry, alert, and can be rerun for a given date."
+     ],
+     "use_when": "Any pipeline with several dependent steps on a schedule.",
+     "trade_offs": "It orchestrates work; heavy processing should run in the warehouse or Spark, not inside the orchestrator.",
+     "follow_ups": [
+      {
+       "q": "What is a DAG?",
+       "a": "A set of tasks with one-way dependencies and no loops, so there is always a valid order to run them."
+      }
+     ],
+     "tags": [
+      "Airflow",
+      "data pipelines",
+      "ETL",
+      "dbt"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "spark",
+   "title": "Spark and big data",
+   "kind": "concept",
+   "questions": [
+    {
+     "id": "spark-architecture",
+     "q": "How does Spark run a job?",
+     "definition": "The driver turns your code into a plan and sends tasks to executors, each working on one partition of the data.",
+     "picture": "A head chef splitting an order into tickets for the line cooks.",
+     "how": [
+      "Transformations (select, filter, join) only build the plan. An action (count, write) starts the work.",
+      "An action becomes a job, a job is cut into stages at each shuffle, and a stage is a set of tasks, one per partition.",
+      "The Catalyst optimizer rewrites DataFrame and SQL plans, for example pushing filters down to the files."
+     ],
+     "use_when": "Data or work too big for one machine.",
+     "trade_offs": "For a few gigabytes, starting and coordinating a cluster can cost more than it saves.",
+     "follow_ups": [
+      {
+       "q": "Why is lazy evaluation useful?",
+       "a": "Spark sees the whole chain before running it, so it can skip columns, push filters down and merge steps."
+      }
+     ],
+     "tags": [
+      "Spark",
+      "PySpark",
+      "Databricks",
+      "big data"
+     ]
+    },
+    {
+     "id": "spark-shuffle",
+     "q": "What is a shuffle and how do you reduce it?",
+     "definition": "Moving rows between machines so equal keys end up together. It is usually the slowest part of a Spark job.",
+     "picture": "Everyone swapping cards across the room until each person holds one suit.",
+     "how": [
+      "Wide steps cause it: groupBy, most joins, distinct, repartition.",
+      "Filter and drop columns before it, and broadcast the small side of a join so the big side does not move.",
+      "Set a sensible number of shuffle partitions. Adaptive execution can merge small ones at run time."
+     ],
+     "use_when": "Check the Spark UI for stages with large shuffle read and write.",
+     "trade_offs": "A broadcast table must fit in each executor's memory, and also passes through the driver.",
+     "follow_ups": [
+      {
+       "q": "repartition versus coalesce?",
+       "a": "repartition does a full shuffle and can raise or lower the count. coalesce only merges partitions, so it is cheaper but can leave them uneven."
+      }
+     ],
+     "tags": [
+      "Spark",
+      "PySpark",
+      "performance",
+      "Databricks"
+     ]
+    },
+    {
+     "id": "spark-skew",
+     "q": "What is data skew and how do you fix it?",
+     "definition": "A few keys hold most of the rows, so a few tasks run long while the others sit idle.",
+     "picture": "One checkout with fifty people and nine that are empty.",
+     "how": [
+      "Spot it in the Spark UI: the longest task takes many times the median.",
+      "Turn on adaptive skew-join handling, broadcast the small table, or handle the heavy key separately.",
+      "Salting: add a random number to the heavy key and copy the other side to match, so its rows spread out."
+     ],
+     "use_when": "Joins and groupBys on customer, country or NULL keys.",
+     "trade_offs": "Salting adds code and copies data, so try the simpler fixes first.",
+     "follow_ups": [
+      {
+       "q": "What about millions of NULL keys?",
+       "a": "In an inner join they never match, so filter them out first. If they must stay, process them separately."
+      }
+     ],
+     "tags": [
+      "Spark",
+      "PySpark",
+      "performance",
+      "Databricks"
+     ]
+    },
+    {
+     "id": "spark-caching",
+     "q": "When do you cache a DataFrame?",
+     "definition": "When the same costly result is used more than once. Caching keeps it in memory, or on disk, after the first action.",
+     "picture": "Leaving the ingredients on the counter because you need them again.",
+     "how": [
+      "cache() is lazy: the first action fills it.",
+      "If a partition is lost, Spark rebuilds it from the plan (lineage).",
+      "Call unpersist() when finished."
+     ],
+     "use_when": "Repeated passes over the same data, such as model training or several reports from one cleaned table.",
+     "trade_offs": "It takes memory away from the shuffle and join work. Caching something used once only slows the job.",
+     "follow_ups": [
+      {
+       "q": "cache versus checkpoint?",
+       "a": "A checkpoint writes to reliable storage and cuts the lineage, which helps very long plans."
+      }
+     ],
+     "tags": [
+      "Spark",
+      "PySpark",
+      "performance"
+     ]
+    },
+    {
+     "id": "small-files",
+     "q": "What is the small-files problem?",
+     "definition": "Thousands of tiny files make a query spend its time listing and opening files instead of reading data.",
+     "picture": "A thousand envelopes with one sentence in each.",
+     "how": [
+      "It comes from frequent small writes, streaming, or too many partitions.",
+      "Merge them regularly: OPTIMIZE in Delta Lake, or data-file rewriting in Iceberg.",
+      "Partition only by columns with few values that queries filter on, such as date."
+     ],
+     "use_when": "Any lake table written every few minutes.",
+     "trade_offs": "Compaction costs compute, and rewriting files can clash with writers running at the same time.",
+     "follow_ups": [
+      {
+       "q": "What file size do you aim for?",
+       "a": "Roughly 100 MB to 1 GB, depending on table size and engine."
+      }
+     ],
+     "tags": [
+      "Parquet",
+      "Delta Lake",
+      "Apache Iceberg",
+      "data lake",
+      "Databricks"
+     ]
+    },
+    {
+     "id": "table-formats",
+     "q": "What do Delta Lake and Iceberg add to Parquet?",
+     "definition": "A transaction log or metadata layer over the files, so a folder of Parquet behaves like a table.",
+     "picture": "A librarian's register for a room full of books.",
+     "how": [
+      "Atomic commits: readers see the whole write or none of it.",
+      "MERGE, UPDATE and DELETE, checks on the schema and safe schema changes.",
+      "Time travel: read the table as it was at an earlier version, until old files are cleaned up."
+     ],
+     "use_when": "Lake tables with several writers, late corrections, or a need to undo a bad load.",
+     "trade_offs": "Extra upkeep: compaction, and removing old versions.",
+     "follow_ups": [
+      {
+       "q": "How does time travel help an engineer?",
+       "a": "I can compare today's table with yesterday's to find when a number changed, and restore the earlier version."
+      }
+     ],
+     "tags": [
+      "Delta Lake",
+      "Apache Iceberg",
+      "Parquet",
+      "lakehouse",
+      "Databricks"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "streaming",
+   "title": "Streaming and Kafka",
+   "kind": "concept",
+   "questions": [
+    {
+     "id": "kafka-basics",
+     "q": "How does Kafka work?",
+     "definition": "A distributed log. Producers append messages to topics, topics are split into partitions, and consumers read at their own pace.",
+     "picture": "A newspaper archive: readers keep their own bookmark, and reading removes nothing.",
+     "how": [
+      "Order is kept inside a partition only. Messages with the same key go to the same partition.",
+      "In a consumer group each partition is read by one consumer, so partitions limit how far you can scale.",
+      "The offset is the bookmark. Messages stay for the retention time, so they can be replayed."
+     ],
+     "use_when": "Several systems need the same events, or producers and consumers run at different speeds.",
+     "trade_offs": "A cluster to run and watch, and no order across partitions.",
+     "follow_ups": [
+      {
+       "q": "How do you keep events for one customer in order?",
+       "a": "Use the customer id as the message key, so they share a partition."
+      }
+     ],
+     "tags": [
+      "Apache Kafka",
+      "streaming",
+      "event-driven",
+      "real-time"
+     ]
+    },
+    {
+     "id": "delivery-semantics",
+     "q": "At-most-once, at-least-once, exactly-once?",
+     "definition": "What happens to a message when something fails: it may be lost, it may repeat, or its effect happens once.",
+     "picture": "Sending a parcel without tracking, sending again until confirmed, or a numbered parcel that is only accepted once.",
+     "how": [
+      "Commit the offset before processing: a crash loses the message. Commit after: a crash repeats it.",
+      "At-least-once plus a write that is safe to repeat gives the same result as exactly-once, and is the common choice.",
+      "Kafka's transactions give exactly-once for work that reads from Kafka and writes back to Kafka."
+     ],
+     "use_when": "Pick by the cost of a mistake: a lost click may be fine, a payment counted twice is not.",
+     "trade_offs": "Stronger guarantees add latency and complexity.",
+     "follow_ups": [
+      {
+       "q": "How do you make a write safe to repeat?",
+       "a": "Give each event a unique id and upsert on it, or keep a table of processed ids."
+      }
+     ],
+     "tags": [
+      "Apache Kafka",
+      "streaming",
+      "idempotency",
+      "AWS SQS"
+     ]
+    },
+    {
+     "id": "watermarks",
+     "q": "How do you handle late events in a stream?",
+     "definition": "Use event time, group into windows, and set a watermark: how long to wait for late data before closing a window.",
+     "picture": "Holding the bus five minutes for late passengers, then leaving.",
+     "how": [
+      "Event time is when it happened, processing time is when you saw it. They differ when phones go offline.",
+      "The watermark trails the latest event time seen. Older events are dropped or sent to a side output.",
+      "A daily batch can correct the numbers for anything that arrived later still."
+     ],
+     "use_when": "Any count per minute, hour or day from a live stream.",
+     "trade_offs": "A long wait catches more late data but delays results and holds more state in memory.",
+     "follow_ups": [
+      {
+       "q": "Tumbling versus sliding window?",
+       "a": "Tumbling windows do not overlap, so each event counts once. Sliding windows overlap, so an event can count in several."
+      }
+     ],
+     "tags": [
+      "streaming",
+      "Apache Kafka",
+      "Spark",
+      "real-time"
+     ]
+    },
+    {
+     "id": "consumer-lag",
+     "q": "A consumer is falling behind. What do you do?",
+     "definition": "Lag is the distance between the newest message and the last one processed. Find out whether the input grew or the processing slowed down.",
+     "picture": "The pile of dishes growing faster than you wash.",
+     "how": [
+      "Check whether all partitions lag or just one. One points to a hot key or a stuck message.",
+      "Speed up the slow part first, often a database write done one row at a time: batch it.",
+      "Then add consumers, up to the number of partitions."
+     ],
+     "use_when": "Alert on lag that keeps growing, not on a short spike.",
+     "trade_offs": "Adding partitions later changes which partition a key goes to, so order per key can break around the change.",
+     "follow_ups": [
+      {
+       "q": "One bad message keeps failing. Now what?",
+       "a": "After a few tries move it to a dead-letter queue with the error, continue, and alert on that queue."
+      }
+     ],
+     "tags": [
+      "Apache Kafka",
+      "streaming",
+      "AWS SQS",
+      "monitoring"
+     ]
+    },
+    {
+     "id": "dead-letter-queue",
+     "q": "What is a dead-letter queue?",
+     "definition": "A separate queue for messages that failed several times, so they stop blocking the rest and can be looked at later.",
+     "picture": "The undeliverable-mail desk.",
+     "how": [
+      "After N failed tries the message moves there with its error.",
+      "An alert fires when the queue is not empty.",
+      "Fix the cause, then send the messages back through."
+     ],
+     "use_when": "Any queue consumer where one bad message must not stop the others.",
+     "trade_offs": "If nobody watches it, it becomes silent data loss.",
+     "follow_ups": [
+      {
+       "q": "What do you store with the message?",
+       "a": "The original message, the error, the time, the number of tries and the code version."
+      }
+     ],
+     "tags": [
+      "AWS SQS",
+      "Apache Kafka",
+      "reliability",
+      "data pipelines"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cloud",
+   "title": "Cloud and infrastructure",
+   "kind": "concept",
+   "questions": [
+    {
+     "id": "aws-data-services",
+     "q": "Which AWS services would you use for a data pipeline?",
+     "definition": "S3 to store, Lambda or Glue to process, SQS to buffer, Athena or Redshift to query, Step Functions or Airflow to run it in order.",
+     "picture": "A warehouse, workers, a waiting line, a reading desk and a shift manager.",
+     "how": [
+      "Files land in S3, in a raw folder nobody edits.",
+      "Small, short work: Lambda (15 minutes at most). Larger Spark jobs: Glue or EMR.",
+      "Athena reads Parquet in S3 directly and charges by data scanned, so partitions and column formats cut the bill."
+     ],
+     "use_when": "A common design question. Say the volume and how fresh the data must be before naming services.",
+     "trade_offs": "Managed services save work but tie you to one provider and can cost more at steady high volume.",
+     "follow_ups": [
+      {
+       "q": "Why put SQS between S3 and Lambda?",
+       "a": "It absorbs bursts, retries failures, and sends messages that keep failing to a dead-letter queue."
+      }
+     ],
+     "tags": [
+      "AWS",
+      "S3",
+      "Lambda",
+      "AWS Glue",
+      "AWS Athena",
+      "cloud"
+     ]
+    },
+    {
+     "id": "containers",
+     "q": "What is Docker, and how is a container different from a virtual machine?",
+     "definition": "Docker packs an app with its dependencies into an image. A container is a running copy that shares the host's kernel, while a virtual machine carries a whole operating system.",
+     "picture": "Flats in one building versus separate houses.",
+     "how": [
+      "A Dockerfile lists the build steps, each stored as a cached layer.",
+      "Put rarely changed steps, such as installing dependencies, before copying the code, so rebuilds are fast.",
+      "The same image runs on a laptop, in CI and in production."
+     ],
+     "use_when": "Reproducible jobs and services.",
+     "trade_offs": "Containers isolate less strongly than virtual machines, and anything written inside one is lost unless it goes to a volume.",
+     "follow_ups": [
+      {
+       "q": "How do you keep secrets out of an image?",
+       "a": "Pass them at run time from a secret store or environment. Anything copied in stays in the layers, even if a later step deletes it."
+      }
+     ],
+     "tags": [
+      "Docker Containerization",
+      "Docker",
+      "DevOps",
+      "CI/CD"
+     ]
+    },
+    {
+     "id": "kubernetes",
+     "q": "What does Kubernetes do?",
+     "definition": "Runs containers across many machines and keeps the number you asked for alive.",
+     "picture": "An air-traffic controller for containers.",
+     "how": [
+      "You declare the wanted state, and it keeps comparing and correcting.",
+      "A pod runs one or more containers, a deployment keeps N pods and rolls out new versions, a service gives them one address.",
+      "Readiness probes decide whether a pod gets traffic, liveness probes decide whether it is restarted."
+     ],
+     "use_when": "Many services that must scale and recover on their own.",
+     "trade_offs": "Heavy to run. A few small jobs are better on a managed container service.",
+     "follow_ups": [
+      {
+       "q": "A pod keeps restarting. Where do you look?",
+       "a": "kubectl describe for events and the exit reason, kubectl logs --previous for the crashed run, then memory limits and the liveness probe."
+      }
+     ],
+     "tags": [
+      "Kubernetes",
+      "DevOps",
+      "cloud",
+      "MLOps"
+     ]
+    },
+    {
+     "id": "infrastructure-as-code",
+     "q": "What is infrastructure as code?",
+     "definition": "Servers, buckets and permissions written in files, reviewed and versioned like any code. Terraform is the common tool.",
+     "picture": "A building plan instead of verbal instructions.",
+     "how": [
+      "terraform plan shows what will change, apply makes the change.",
+      "The state file records what exists. Keep it in shared, locked storage, since it can hold secrets.",
+      "The same files create dev, test and production with different settings."
+     ],
+     "use_when": "Anything you would need to rebuild or explain later.",
+     "trade_offs": "Manual changes in the console drift from the code and can be undone by the next apply.",
+     "follow_ups": [
+      {
+       "q": "What do you check in a plan before applying?",
+       "a": "Anything marked destroy or replace, above all databases and buckets."
+      }
+     ],
+     "tags": [
+      "Terraform (IaC)",
+      "Terraform",
+      "DevOps",
+      "AWS",
+      "cloud"
+     ]
+    },
+    {
+     "id": "cloud-cost",
+     "q": "How do you keep cloud data costs down?",
+     "definition": "Find the few queries, jobs and tables that cost the most, then scan less, store less and run less often.",
+     "picture": "Checking which tap is running before turning off lights.",
+     "how": [
+      "Look at cost by query, job and team first.",
+      "Scan less: partitions, clustering, only the needed columns, and incremental loads instead of full rebuilds.",
+      "Run less: auto-suspend warehouses, right-size clusters, move old data to cheaper storage."
+     ],
+     "use_when": "A Snowflake, BigQuery or Databricks bill that grows faster than the data.",
+     "trade_offs": "Too much tuning costs engineering time. Stop when the savings are smaller than the effort.",
+     "follow_ups": [
+      {
+       "q": "Your first step on a growing Snowflake bill?",
+       "a": "Query history sorted by warehouse time, plus each warehouse's size and auto-suspend setting."
+      }
+     ],
+     "tags": [
+      "Snowflake",
+      "BigQuery",
+      "Databricks",
+      "AWS",
+      "cloud"
+     ]
+    },
+    {
+     "id": "data-security",
+     "q": "How do you protect sensitive data in a pipeline?",
+     "definition": "Collect less, limit who can read it, encrypt it, mask it where it is not needed, and keep a record of access.",
+     "picture": "A pharmacy: locked cabinet, named keys, and a log book.",
+     "how": [
+      "Give each job and person the least access that works. Roles, not shared passwords.",
+      "Encrypt in storage and in transit. Keep keys and secrets in a secret store, never in code.",
+      "Mask or hash personal fields in analytics tables, set how long data is kept, and be able to delete one person's data."
+     ],
+     "use_when": "Personal, health and payment data, and any table shared across teams.",
+     "trade_offs": "Hashing is not anonymity: a hashed email can be matched by hashing a list of known emails.",
+     "follow_ups": [
+      {
+       "q": "What is row-level security?",
+       "a": "A rule in the database that filters rows by who is asking, so the same query returns only what that user may see."
+      }
+     ],
+     "tags": [
+      "data governance",
+      "security",
+      "Supabase",
+      "PostgreSQL",
+      "privacy"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "software-engineering",
+   "title": "Software engineering practice",
+   "kind": "concept",
+   "questions": [
+    {
+     "id": "testing-levels",
+     "q": "How do you test your code and pipelines?",
+     "definition": "Many fast unit tests for logic, fewer integration tests for the joints, and a few end-to-end runs. Data tests check the data itself.",
+     "picture": "Checking each brick, then the wall, then opening the door.",
+     "how": [
+      "Unit: one function, small inputs, edge cases such as empty, NULL and duplicates.",
+      "Integration: real database or file, small sample, compared with a known answer.",
+      "Data tests after each load: unique keys, no missing required fields, row counts near normal, totals that match the source."
+     ],
+     "use_when": "Every change. Write a failing test first when fixing a bug.",
+     "trade_offs": "Tests that copy the implementation break on every refactor. Test the result, not the steps.",
+     "follow_ups": [
+      {
+       "q": "What do you mock?",
+       "a": "Slow or paid outside services. I keep the database real where I can, because SQL errors only show there."
+      }
+     ],
+     "tags": [
+      "PyTest",
+      "Unit & Integration Testing",
+      "testing",
+      "data quality",
+      "CI/CD"
+     ]
+    },
+    {
+     "id": "ci-cd",
+     "q": "What does a CI/CD pipeline do?",
+     "definition": "CI builds and tests every change automatically. CD releases the ones that pass.",
+     "picture": "A checkpoint every car goes through, and an exit that opens on green.",
+     "how": [
+      "On each push: lint, tests, build.",
+      "On merge: deploy to test, run a smoke check, then production.",
+      "Keep a quick way back: the previous image or release, and database changes that work with both versions."
+     ],
+     "use_when": "Any code more than one person or one machine touches.",
+     "trade_offs": "Slow pipelines get skipped. Run the quick checks first and split the slow ones.",
+     "follow_ups": [
+      {
+       "q": "How do you change a column without downtime?",
+       "a": "Add the new one, write to both, copy old data over, switch readers, then drop the old one."
+      }
+     ],
+     "tags": [
+      "CI/CD",
+      "GitHub Actions",
+      "Jenkins",
+      "DevOps",
+      "CI/CD for Data Workflows"
+     ]
+    },
+    {
+     "id": "rest-api-design",
+     "q": "What makes a good REST API?",
+     "definition": "Clear nouns for addresses, HTTP verbs for actions, honest status codes, and predictable errors, paging and versions.",
+     "picture": "A well-labelled counter where every form has one purpose.",
+     "how": [
+      "GET reads and changes nothing, PUT and DELETE are safe to repeat, POST usually is not.",
+      "2xx worked, 4xx the caller's mistake, 5xx ours. 401 is not signed in, 403 is not allowed.",
+      "Validate input at the edge, page long lists, and accept an idempotency key on POSTs that must not run twice."
+     ],
+     "use_when": "Services used by other teams or by a front end.",
+     "trade_offs": "A screen that needs many resources makes many calls. GraphQL can fetch them in one, at the price of harder caching.",
+     "follow_ups": [
+      {
+       "q": "Offset or cursor paging?",
+       "a": "Cursor for large or changing data: it stays fast and does not skip or repeat rows when new ones arrive."
+      }
+     ],
+     "tags": [
+      "RESTful APIs",
+      "FastAPI",
+      "APIs",
+      "GraphQL",
+      "Spring Boot"
+     ]
+    },
+    {
+     "id": "git-workflow",
+     "q": "How do you work with Git in a team?",
+     "definition": "Short branches, small pull requests, review and passing checks before merge.",
+     "picture": "Drafting on your own copy, then agreeing on the final page.",
+     "how": [
+      "Branch from main, commit small steps with messages that say why.",
+      "Pull often so conflicts stay small. In a conflict, understand both sides, then run the tests.",
+      "git revert undoes a shared commit with a new one. Do not rewrite history others already have."
+     ],
+     "use_when": "Every team project.",
+     "trade_offs": "Long-lived branches make large, risky merges.",
+     "follow_ups": [
+      {
+       "q": "Merge or rebase?",
+       "a": "Rebase to tidy my own branch before sharing it, merge for branches others use."
+      }
+     ],
+     "tags": [
+      "Git (GitHub, GitLab)",
+      "Git",
+      "GitHub",
+      "collaboration"
+     ]
+    },
+    {
+     "id": "system-design-data",
+     "q": "How do you approach a data system design question?",
+     "definition": "Ask first, design second: users, volume, freshness, accuracy, then sources to storage to serving, and what happens when it breaks.",
+     "picture": "An architect asks how many people will live there before drawing.",
+     "how": [
+      "Clarify: who uses it, how much data, how fresh, how wrong can it be?",
+      "Do the arithmetic aloud: events per second, gigabytes per day.",
+      "Draw it: ingest, raw storage, transform, serving, with tests, monitoring and backfill. Start with the simplest design that meets the numbers.",
+      "Name the trade-off you made and what would change your mind."
+     ],
+     "use_when": "Any 'design a pipeline for...' question.",
+     "trade_offs": "Naming tools before the needs is the most common mistake.",
+     "follow_ups": [
+      {
+       "q": "The volume grows ten times. What breaks first?",
+       "a": "I go stage by stage and find the one with the least headroom, usually a single-node step or per-row writes, and change only that."
+      }
+     ],
+     "tags": [
+      "System Design",
+      "architecture",
+      "data pipelines",
+      "scalability"
+     ]
+    },
+    {
+     "id": "code-review",
+     "q": "What do you look for in a code review?",
+     "definition": "Is it correct, can the next person understand it, is it tested, and what happens when it fails?",
+     "picture": "A second pair of eyes before the letter is posted.",
+     "how": [
+      "Read the purpose first, then the tests, then the code.",
+      "Look for edge cases, error handling, secrets, slow queries and names that mislead.",
+      "Separate must-fix from suggestions, and ask rather than accuse."
+     ],
+     "use_when": "Every pull request, including AI-written code.",
+     "trade_offs": "Leave style to the linter, so people spend their attention on logic.",
+     "follow_ups": [
+      {
+       "q": "How do you review AI-generated code?",
+       "a": "The same way, with more suspicion of confident mistakes: I run it, test edge cases, and check that every function and library it calls exists. I do not merge what I cannot explain."
+      }
+     ],
+     "tags": [
+      "code review",
+      "collaboration",
+      "AI Tools (Cursor, Claude Code, GitHub Copilot)",
+      "software engineering"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "statistics",
+   "title": "Statistics",
+   "kind": "concept",
+   "questions": [
+    {
+     "id": "p-value",
+     "q": "Explain a p-value.",
+     "definition": "The probability of seeing a result at least this extreme if there were really no effect (the null hypothesis).",
+     "picture": "How surprising your data would be in a world where nothing changed.",
+     "how": [
+      "State the null hypothesis.",
+      "Compute the test statistic from the data.",
+      "The p-value is the share of results at least this extreme under the null.",
+      "Below a threshold set in advance (often 0.05), reject the null."
+     ],
+     "use_when": "Hypothesis tests and A/B tests.",
+     "trade_offs": "It is not the probability that the null is true, and it says nothing about how big or important the effect is.",
+     "follow_ups": [
+      {
+       "q": "What is a type I error?",
+       "a": "Rejecting a true null: a false alarm. Type II is missing a real effect."
+      }
+     ],
+     "tags": [
+      "hypothesis testing",
+      "statistics",
+      "A/B testing",
+      "statistical analysis"
+     ]
+    },
+    {
+     "id": "confidence-interval",
+     "q": "Explain a confidence interval.",
+     "definition": "A range built so that, if you repeated the study many times, 95% (for a 95% interval) of the ranges would contain the true value.",
+     "picture": "A margin of error around an estimate.",
+     "how": [
+      "Estimate the value.",
+      "Estimate its standard error.",
+      "Take the estimate plus and minus about 1.96 standard errors for 95%."
+     ],
+     "use_when": "Reporting any estimate, so people see its uncertainty.",
+     "trade_offs": "Wider with less data or more noise; more data narrows it.",
+     "follow_ups": [
+      {
+       "q": "Can you say there is a 95% chance the true value is inside?",
+       "a": "Strictly, no: the method captures it 95% of the time. In practice people say it that way."
+      }
+     ],
+     "tags": [
+      "statistics",
+      "statistical analysis",
+      "A/B testing"
+     ]
+    },
+    {
+     "id": "ab-test",
+     "q": "How do you run an A/B test?",
+     "definition": "A controlled experiment that randomly splits users between the current version and a change to measure the change's effect.",
+     "picture": "A fair coin decides who gets the new version, so the only difference between the groups is the change.",
+     "how": [
+      "Pick one primary metric and the smallest effect worth detecting.",
+      "Compute the sample size (power analysis) before starting.",
+      "Randomise users, run for the planned time, and do not stop early when it looks good.",
+      "Test the difference, check guardrail metrics, and decide."
+     ],
+     "use_when": "Any product or model change where you can split traffic.",
+     "trade_offs": "Needs enough traffic and time; peeking early and testing many metrics both inflate false positives.",
+     "follow_ups": [
+      {
+       "q": "What is a sample ratio mismatch?",
+       "a": "The groups are not the planned sizes, which signals a bug in assignment; the result cannot be trusted until it is fixed."
+      }
+     ],
+     "tags": [
+      "A/B testing",
+      "experimentation",
+      "hypothesis testing",
+      "causal inference"
+     ]
+    },
+    {
+     "id": "central-limit-theorem",
+     "q": "Explain the central limit theorem.",
+     "definition": "The average of many independent samples is approximately normally distributed, whatever the shape of the original data.",
+     "picture": "Single dice rolls are flat, but averages of many rolls pile up in a bell around 3.5.",
+     "how": [
+      "Take repeated samples of size n.",
+      "Compute each sample's mean.",
+      "Those means form a bell curve that narrows as n grows."
+     ],
+     "use_when": "It is why confidence intervals and many tests work on non-normal data.",
+     "trade_offs": "Needs reasonably large samples and independent observations; very heavy tails need more data.",
+     "follow_ups": [],
+     "tags": [
+      "statistics",
+      "hypothesis testing"
+     ]
+    },
+    {
+     "id": "type-errors",
+     "q": "What are Type I and Type II errors? What is power?",
+     "definition": "Type I: saying there is an effect when there is none. Type II: missing a real one. Power is the chance of finding a real effect.",
+     "picture": "A smoke alarm that rings for toast, and one that sleeps through a fire.",
+     "how": [
+      "Alpha, often 0.05, is the Type I rate you accept.",
+      "Power is 1 minus the Type II rate, often set to 0.8.",
+      "More data, a larger effect or less noise raises power."
+     ],
+     "use_when": "Planning an experiment, before collecting data.",
+     "trade_offs": "With the sample fixed, lowering one error raises the other. Decide which costs more.",
+     "follow_ups": [
+      {
+       "q": "How do you choose the sample size?",
+       "a": "From the smallest effect worth acting on, the usual variation, alpha and power. I set it before the test and do not stop early on a good-looking day."
+      }
+     ],
+     "tags": [
+      "Statistics",
+      "A/B Testing & Hypothesis Testing (Z-Test)",
+      "experimentation",
+      "statistical analysis"
+     ]
+    },
+    {
+     "id": "correlation-causation",
+     "q": "Correlation versus causation: how do you tell them apart?",
+     "definition": "Correlation means two things move together. Causation means changing one changes the other.",
+     "picture": "Ice cream sales and drowning both rise in summer. Heat drives both.",
+     "how": [
+      "Ask about a hidden common cause, reversed direction, and how the data was selected.",
+      "The clean answer is a randomized experiment.",
+      "Without one: before-and-after against a comparison group, matching, or a natural experiment, with the assumptions stated."
+     ],
+     "use_when": "Any time someone wants to act on a chart.",
+     "trade_offs": "Observational methods depend on assumptions that cannot be fully tested.",
+     "follow_ups": [
+      {
+       "q": "What is Simpson's paradox?",
+       "a": "A trend in every group reverses when the groups are combined, because the group sizes differ. Always look at the split."
+      }
+     ],
+     "tags": [
+      "Statistics",
+      "data analysis",
+      "causal inference",
+      "experimentation"
+     ]
+    },
+    {
+     "id": "mean-median",
+     "q": "Mean or median? What does the standard deviation tell you?",
+     "definition": "The mean is the balance point, the median is the middle value, and the standard deviation is the typical distance from the mean.",
+     "picture": "One billionaire walks into a bar: the mean income jumps, the median barely moves.",
+     "how": [
+      "Skewed data such as pay, prices and waiting times: report the median and percentiles.",
+      "About 68% of values fall within one standard deviation, but only when the data is close to normal.",
+      "Plot it before you summarize it."
+     ],
+     "use_when": "Every first look at a numeric column.",
+     "trade_offs": "Medians of groups cannot be combined into an overall median. Means can, with the group sizes.",
+     "follow_ups": [
+      {
+       "q": "Why report p95 latency instead of the average?",
+       "a": "The average hides the slow requests that users notice."
+      }
+     ],
+     "tags": [
+      "Statistics",
+      "data analysis",
+      "EDA",
+      "reporting"
+     ]
+    },
+    {
+     "id": "bayes",
+     "q": "Explain Bayes' theorem with an example.",
+     "definition": "It updates a belief when new evidence arrives: how likely the cause is, given what you saw.",
+     "picture": "A positive test for a rare illness is often a false alarm.",
+     "how": [
+      "1 in 1,000 people is ill. The test finds 99% of cases and wrongly flags 1% of healthy people.",
+      "Of 1,000 people about 1 ill person and 10 healthy ones test positive.",
+      "So a positive result means about a 9% chance of being ill."
+     ],
+     "use_when": "Fraud, spam and medical tests: anything where the event is rare.",
+     "trade_offs": "The answer depends on the starting rate, which you must know or estimate.",
+     "follow_ups": [
+      {
+       "q": "What does this mean for a fraud model?",
+       "a": "Even an accurate model gives many false alarms when fraud is rare, so I judge it on precision and the cost of each review."
+      }
+     ],
+     "tags": [
+      "Statistics",
+      "probability",
+      "fraud detection",
+      "machine learning"
+     ]
+    }
+   ]
+  },
+  {
    "id": "ml-concepts",
    "title": "Machine learning concepts",
    "kind": "concept",
@@ -734,285 +2085,241 @@
       "classification",
       "machine learning"
      ]
-    }
-   ]
-  },
-  {
-   "id": "statistics",
-   "title": "Statistics",
-   "kind": "concept",
-   "questions": [
+    },
     {
-     "id": "p-value",
-     "q": "Explain a p-value.",
-     "definition": "The probability of seeing a result at least this extreme if there were really no effect (the null hypothesis).",
-     "picture": "How surprising your data would be in a world where nothing changed.",
+     "id": "pca",
+     "q": "What is PCA?",
+     "definition": "It turns many related columns into a few new ones that keep most of the variation.",
+     "picture": "Photographing an object from the angle that shows the most.",
      "how": [
-      "State the null hypothesis.",
-      "Compute the test statistic from the data.",
-      "The p-value is the share of results at least this extreme under the null.",
-      "Below a threshold set in advance (often 0.05), reject the null."
+      "Scale the columns first, or the one with the biggest units wins.",
+      "Find the direction with the most spread, then the next one at a right angle, and so on.",
+      "Keep enough components for, say, 90% of the variance."
      ],
-     "use_when": "Hypothesis tests and A/B tests.",
-     "trade_offs": "It is not the probability that the null is true, and it says nothing about how big or important the effect is.",
+     "use_when": "Many correlated inputs, plotting high-dimensional data, or speeding up a model.",
+     "trade_offs": "The new columns are mixes, so they are hard to explain, and only straight-line structure is captured.",
      "follow_ups": [
       {
-       "q": "What is a type I error?",
-       "a": "Rejecting a true null: a false alarm. Type II is missing a real effect."
+       "q": "Do you fit PCA on all the data?",
+       "a": "No. Fit on the training set and apply it to the test set, or information leaks."
       }
      ],
      "tags": [
-      "hypothesis testing",
-      "statistics",
-      "A/B testing",
-      "statistical analysis"
+      "machine learning",
+      "dimensionality reduction",
+      "Scikit-Learn"
      ]
     },
     {
-     "id": "confidence-interval",
-     "q": "Explain a confidence interval.",
-     "definition": "A range built so that, if you repeated the study many times, 95% (for a 95% interval) of the ranges would contain the true value.",
-     "picture": "A margin of error around an estimate.",
+     "id": "isolation-forest",
+     "q": "How do you detect anomalies without labels?",
+     "definition": "Learn what normal looks like and flag what is far from it. An Isolation Forest does it by how few random splits separate a point.",
+     "picture": "The person standing alone in the field is found in two questions.",
      "how": [
-      "Estimate the value.",
-      "Estimate its standard error.",
-      "Take the estimate plus and minus about 1.96 standard errors for 95%."
+      "Simple first: z-score or IQR per column, or a known rule.",
+      "Isolation Forest: build random trees. Odd points end up alone after few splits, so their paths are short.",
+      "Check a sample of flags by hand and set the threshold by how many people can review."
      ],
-     "use_when": "Reporting any estimate, so people see its uncertainty.",
-     "trade_offs": "Wider with less data or more noise; more data narrows it.",
+     "use_when": "Fraud, sensor faults, data-quality checks.",
+     "trade_offs": "No labels means no true accuracy. Rare is not the same as wrong.",
      "follow_ups": [
       {
-       "q": "Can you say there is a 95% chance the true value is inside?",
-       "a": "Strictly, no: the method captures it 95% of the time. In practice people say it that way."
+       "q": "How do you choose the contamination setting?",
+       "a": "It only moves the cut-off. I set it from the expected rate or the review capacity, and compare a few values."
       }
      ],
      "tags": [
-      "statistics",
-      "statistical analysis",
-      "A/B testing"
-     ]
-    },
-    {
-     "id": "ab-test",
-     "q": "How do you run an A/B test?",
-     "definition": "A controlled experiment that randomly splits users between the current version and a change to measure the change's effect.",
-     "picture": "A fair coin decides who gets the new version, so the only difference between the groups is the change.",
-     "how": [
-      "Pick one primary metric and the smallest effect worth detecting.",
-      "Compute the sample size (power analysis) before starting.",
-      "Randomise users, run for the planned time, and do not stop early when it looks good.",
-      "Test the difference, check guardrail metrics, and decide."
-     ],
-     "use_when": "Any product or model change where you can split traffic.",
-     "trade_offs": "Needs enough traffic and time; peeking early and testing many metrics both inflate false positives.",
-     "follow_ups": [
-      {
-       "q": "What is a sample ratio mismatch?",
-       "a": "The groups are not the planned sizes, which signals a bug in assignment; the result cannot be trusted until it is fixed."
-      }
-     ],
-     "tags": [
-      "A/B testing",
-      "experimentation",
-      "hypothesis testing",
-      "causal inference"
-     ]
-    },
-    {
-     "id": "central-limit-theorem",
-     "q": "Explain the central limit theorem.",
-     "definition": "The average of many independent samples is approximately normally distributed, whatever the shape of the original data.",
-     "picture": "Single dice rolls are flat, but averages of many rolls pile up in a bell around 3.5.",
-     "how": [
-      "Take repeated samples of size n.",
-      "Compute each sample's mean.",
-      "Those means form a bell curve that narrows as n grows."
-     ],
-     "use_when": "It is why confidence intervals and many tests work on non-normal data.",
-     "trade_offs": "Needs reasonably large samples and independent observations; very heavy tails need more data.",
-     "follow_ups": [],
-     "tags": [
-      "statistics",
-      "hypothesis testing"
+      "Isolation Forest",
+      "anomaly detection",
+      "fraud detection",
+      "machine learning"
      ]
     }
    ]
   },
   {
-   "id": "data-engineering",
-   "title": "Data engineering concepts",
+   "id": "mlops",
+   "title": "MLOps and deep learning",
    "kind": "concept",
    "questions": [
     {
-     "id": "star-schema",
-     "q": "Explain a star schema.",
-     "definition": "A warehouse design with one fact table of measurable events in the middle, joined to dimension tables that describe them.",
-     "picture": "A receipt (the fact) linked to the customer, the product, the store and the date (the dimensions).",
+     "id": "ml-lifecycle",
+     "q": "Walk me through taking a model to production.",
+     "definition": "Define the decision it supports, build a baseline, train and test it, package it, release it gradually, then watch it and retrain.",
+     "picture": "Opening a restaurant: a tasting, a soft opening, then checking plates every night.",
      "how": [
-      "Choose the grain: what one row in the fact table means.",
-      "Put the measures (amounts, counts) in the fact table with keys to each dimension.",
-      "Put the descriptive attributes in the dimension tables."
+      "Agree on the metric and what the model must beat, often a simple rule.",
+      "Track data version, code, settings and scores for each run, for example in MLflow.",
+      "Release in shadow or to a small share first, with a way back to the old model.",
+      "Watch inputs, predictions and, once known, real outcomes."
      ],
-     "use_when": "Analytics and BI, where queries filter and group by descriptive attributes.",
-     "trade_offs": "Simple, fast queries, at the cost of some duplicated data in the dimensions.",
+     "use_when": "Any 'end-to-end ML project' question.",
+     "trade_offs": "Most of the effort is data and upkeep, not the model.",
      "follow_ups": [
       {
-       "q": "What is grain?",
-       "a": "What one fact row represents, such as one order line per day. Choosing it first stops double counting."
+       "q": "Batch or real-time predictions?",
+       "a": "Batch if the decision can wait for a schedule: cheaper and simpler. Real time only when the input is known just before the decision."
       }
      ],
      "tags": [
-      "data modeling",
-      "data warehouse",
-      "data warehousing",
-      "business intelligence",
-      "Power BI"
+      "MLflow MLOps",
+      "MLOps",
+      "machine learning",
+      "deployment"
      ]
     },
     {
-     "id": "scd",
-     "q": "What are slowly changing dimensions?",
-     "definition": "Ways of handling dimension attributes that change over time, such as a customer moving city.",
-     "picture": "Deciding whether history is overwritten or kept.",
+     "id": "data-drift",
+     "q": "What is drift and how do you detect it?",
+     "definition": "The world changes after training. Data drift: the inputs change. Concept drift: the link between inputs and the answer changes.",
+     "picture": "A map of a city that keeps building new roads.",
      "how": [
-      "Type 1: overwrite; no history.",
-      "Type 2: add a new row with valid-from and valid-to dates and a current flag; full history.",
-      "Type 3: keep the previous value in an extra column; limited history."
+      "Compare live inputs with training data per feature: PSI, or a KS test for numbers.",
+      "PSI above about 0.2 is a common rule of thumb for a shift worth checking.",
+      "Concept drift shows only in outcomes, so compare predictions with real results when they arrive."
      ],
-     "use_when": "Type 2 whenever reports must show what was true at the time.",
-     "trade_offs": "Type 2 keeps history but grows the table and needs date-aware joins.",
+     "use_when": "Every model that stays in use after launch.",
+     "trade_offs": "With large samples a KS test flags tiny differences that do not matter. Look at the size, not only the p-value.",
      "follow_ups": [
       {
-       "q": "How do you join a fact to a type 2 dimension?",
-       "a": "On the business key where the fact's date falls between valid-from and valid-to."
+       "q": "Drift alarm goes off. Do you retrain?",
+       "a": "Not right away. I check for a broken feed first, then whether the metric dropped, and retrain only if the change is real and lasting."
       }
      ],
      "tags": [
-      "data modeling",
-      "data warehouse",
-      "data warehousing",
-      "dbt"
+      "Statistical Drift Auditing (KS-Test, PSI)",
+      "MLOps",
+      "monitoring",
+      "machine learning"
      ]
     },
     {
-     "id": "idempotency",
-     "q": "What is an idempotent pipeline?",
-     "definition": "One that gives the same result whether it runs once or many times for the same input.",
-     "picture": "Pressing a lift button twice still calls one lift.",
+     "id": "feature-store",
+     "q": "What is a feature store, and what is training-serving skew?",
+     "definition": "A shared place for feature definitions and values, used by both training and live predictions. Skew is when the two compute a feature differently.",
+     "picture": "One recipe card for both the test kitchen and the restaurant.",
      "how": [
-      "Write with MERGE or upsert on a key, or overwrite a whole partition, instead of appending.",
-      "Make each run depend only on its inputs and its date, not on what ran before."
+      "Offline store: history for training. Online store: latest values for fast lookup.",
+      "Point-in-time joins make sure a training row uses only what was known at that moment.",
+      "Without a store: share one function or one SQL model between both paths and test that they agree."
      ],
-     "use_when": "Every production pipeline: retries and backfills then become safe.",
-     "trade_offs": "Upserts cost more than appends, but avoid duplicates and manual clean-up.",
+     "use_when": "Several models share features, or predictions are made live.",
+     "trade_offs": "A lot of machinery for one batch model.",
      "follow_ups": [
       {
-       "q": "How does it help a backfill?",
-       "a": "You can rerun any date range and it replaces those days instead of doubling them."
+       "q": "How would you notice skew?",
+       "a": "Log the features used live, recompute them with the training code, and compare."
       }
      ],
      "tags": [
-      "data pipelines",
-      "Airflow",
-      "ETL"
+      "MLOps",
+      "feature engineering",
+      "machine learning"
      ]
     },
     {
-     "id": "partitioning",
-     "q": "What is partitioning, and why does it matter?",
-     "definition": "Splitting a table's data into parts by a column (often date), so queries read only the parts they need.",
-     "picture": "Filing papers into folders by month so you open one folder instead of the whole cabinet.",
+     "id": "neural-network",
+     "q": "Explain a neural network.",
+     "definition": "Layers of simple units, each taking a weighted sum of its inputs and passing it through a non-linear function.",
+     "picture": "Rows of dimmer switches turned a little after each mistake.",
      "how": [
-      "Choose a column queries filter on, usually a date.",
-      "Store each value's rows separately.",
-      "Queries that filter on it skip the other partitions (pruning)."
+      "Forward pass: compute the prediction and the loss.",
+      "Backpropagation: work out how much each weight added to the loss, using the chain rule.",
+      "Gradient descent: move each weight a small step to lower it. Repeat over batches."
      ],
-     "use_when": "Large tables with a common filter.",
-     "trade_offs": "Too many tiny partitions slow things down; choose a column with moderate cardinality.",
+     "use_when": "Images, sound, text and other data where useful features are hard to write by hand.",
+     "trade_offs": "Needs more data, compute and tuning, and is harder to explain. On ordinary tables gradient-boosted trees are often as good or better.",
      "follow_ups": [
       {
-       "q": "Partitioning or clustering?",
-       "a": "Partitioning splits the data into separate parts; clustering or sort keys order the data inside them. They are often used together."
+       "q": "Why is the non-linear function needed?",
+       "a": "Without it, stacked layers collapse into one linear model."
+      },
+      {
+       "q": "What if the learning rate is too high?",
+       "a": "The loss jumps around or grows instead of settling."
       }
      ],
      "tags": [
-      "Spark",
-      "PySpark",
-      "data lake",
-      "BigQuery",
-      "Snowflake",
-      "optimization",
-      "Databricks"
+      "PyTorch",
+      "TensorFlow",
+      "deep learning",
+      "machine learning"
      ]
     },
     {
-     "id": "parquet",
-     "q": "Why is Parquet used so much?",
-     "definition": "A columnar file format: data is stored column by column, compressed, with the schema and statistics in the file.",
-     "picture": "Reading one column of a spreadsheet without opening the other columns.",
+     "id": "cnn",
+     "q": "What is a CNN, and what does YOLO do?",
+     "definition": "A convolutional network slides small filters over an image to find edges, then shapes, then objects. YOLO finds and labels all objects in one pass.",
+     "picture": "Moving a magnifying glass over a photo.",
      "how": [
-      "Values of one column are stored together, so they compress well.",
-      "Queries read only the columns they need.",
-      "Per-chunk min/max statistics let readers skip data that cannot match."
+      "The same filter is used everywhere, so it needs far fewer weights than a fully connected layer.",
+      "Pooling or strides shrink the image, so later layers see a larger area.",
+      "Detection quality is measured with IoU (overlap of boxes) and mAP."
      ],
-     "use_when": "Analytics storage in data lakes and lakehouses.",
-     "trade_offs": "Fast to read and small, but not suited to frequent single-row updates; table formats such as Delta or Iceberg add that on top.",
+     "use_when": "Image classification and object detection.",
+     "trade_offs": "Weak on angles, lighting or objects missing from the training images. Augmentation helps, real varied data helps more.",
      "follow_ups": [
       {
-       "q": "Parquet or CSV?",
-       "a": "Parquet for analytics: typed, compressed, columnar. CSV only for simple exchange."
+       "q": "Few labelled images. What do you do?",
+       "a": "Start from a model trained on a large set, fine-tune the last layers, and augment."
       }
      ],
      "tags": [
-      "data lake",
-      "Spark",
-      "lakehouse",
-      "Databricks"
+      "Computer Vision (OpenCV, YOLO CNNs)",
+      "computer vision",
+      "deep learning",
+      "PyTorch"
      ]
     },
     {
-     "id": "cdc",
-     "q": "What is change data capture?",
-     "definition": "Capturing the inserts, updates and deletes from a source database as a stream of changes, usually from its transaction log.",
-     "picture": "Reading the database's own diary instead of photographing the whole database every night.",
+     "id": "transformer",
+     "q": "How does a transformer work?",
+     "definition": "A network where every token looks at the others and decides how much each matters. That is attention.",
+     "picture": "A meeting where each person weighs what everyone else said before speaking.",
      "how": [
-      "A connector (such as Debezium) reads the log.",
-      "Each change becomes an event with the before and after values.",
-      "Downstream, the changes are merged into the target table."
+      "Each token makes a query, a key and a value. Query against key gives the weight, and the output is the weighted sum of values.",
+      "Several heads look for different relations at the same time.",
+      "Position information is added, because attention alone ignores order. Text generators only look at earlier tokens."
      ],
-     "use_when": "Keeping a warehouse in near real time with a busy source, without heavy full extracts.",
-     "trade_offs": "Low load on the source and fresh data, but more moving parts; deletes and schema changes need care.",
-     "follow_ups": [],
-     "tags": [
-      "data pipelines",
-      "Kafka",
-      "ELT",
-      "PostgreSQL"
-     ]
-    },
-    {
-     "id": "orchestration",
-     "q": "What does an orchestrator like Airflow do?",
-     "definition": "It schedules and runs pipeline tasks in dependency order, retries failures and shows what ran.",
-     "picture": "A conductor who starts each section when the one before it has finished.",
-     "how": [
-      "Define tasks and their dependencies as a DAG (directed acyclic graph).",
-      "The scheduler runs each task when its upstream tasks succeed.",
-      "Failures retry, alert, and can be rerun for a given date."
-     ],
-     "use_when": "Any pipeline with several dependent steps on a schedule.",
-     "trade_offs": "It orchestrates work; heavy processing should run in the warehouse or Spark, not inside the orchestrator.",
+     "use_when": "Text, and more and more images, audio and code.",
+     "trade_offs": "Plain attention grows with the square of the length, which is why long inputs are slow and costly.",
      "follow_ups": [
       {
-       "q": "What is a DAG?",
-       "a": "A set of tasks with one-way dependencies and no loops, so there is always a valid order to run them."
+       "q": "BERT versus GPT?",
+       "a": "BERT reads both directions and suits classification and embeddings. GPT reads left to right and suits generating text."
       }
      ],
      "tags": [
-      "Airflow",
-      "data pipelines",
-      "ETL",
-      "dbt"
+      "LLM",
+      "deep learning",
+      "NLP",
+      "PyTorch",
+      "Embeddings"
+     ]
+    },
+    {
+     "id": "model-fairness",
+     "q": "How do you check a model for bias?",
+     "definition": "Compare its results across groups: who gets selected, and who suffers which kind of error.",
+     "picture": "Checking a scale with different weights, not just one.",
+     "how": [
+      "Selection rate per group. A ratio below 0.8 (the four-fifths rule) is a common warning sign in US hiring.",
+      "Error rates per group: false positives and false negatives can hurt different people.",
+      "Look for proxies, such as a zip code standing in for race. Dropping the sensitive column alone does not fix it."
+     ],
+     "use_when": "Hiring, credit, health, housing, or anything that decides about people.",
+     "trade_offs": "Fairness measures can conflict. When base rates differ, they usually cannot all be met at once, so the choice must be made openly.",
+     "follow_ups": [
+      {
+       "q": "What would you do if you found a gap?",
+       "a": "Show it with its uncertainty, look for the cause in the data, try a fix such as better data or a changed threshold, and let the owner decide with the trade-off written down."
+      }
+     ],
+     "tags": [
+      "Responsible AI (FTC & EU AI Act Bias Auditing)",
+      "responsible AI",
+      "machine learning",
+      "fairness"
      ]
     }
    ]
@@ -1704,6 +3011,290 @@
       "data warehouse",
       "data warehousing",
       "business intelligence"
+     ]
+    },
+    {
+     "id": "where-vs-having",
+     "q": "WHERE versus HAVING?",
+     "columns": [
+      "WHERE",
+      "HAVING"
+     ],
+     "rows": [
+      [
+       "Filters",
+       "Rows, before grouping",
+       "Groups, after grouping"
+      ],
+      [
+       "Can use SUM or COUNT",
+       "No",
+       "Yes"
+      ],
+      [
+       "Speed",
+       "Cuts the data early",
+       "Works on the grouped result"
+      ]
+     ],
+     "rule": "Filter in WHERE when you can, in HAVING only on totals.",
+     "follow_ups": [
+      {
+       "q": "Can you use HAVING without GROUP BY?",
+       "a": "Yes. The whole table is then one group."
+      }
+     ],
+     "tags": [
+      "SQL"
+     ]
+    },
+    {
+     "id": "union-vs-union-all",
+     "q": "UNION versus UNION ALL?",
+     "columns": [
+      "UNION",
+      "UNION ALL"
+     ],
+     "rows": [
+      [
+       "Duplicates",
+       "Removed",
+       "Kept"
+      ],
+      [
+       "Cost",
+       "Extra work to find duplicates",
+       "None extra"
+      ],
+      [
+       "Risk",
+       "Silently drops real repeats",
+       "Doubles rows if the sources overlap"
+      ]
+     ],
+     "rule": "UNION ALL by default, UNION only when you mean to remove duplicates.",
+     "follow_ups": [],
+     "tags": [
+      "SQL"
+     ]
+    },
+    {
+     "id": "rank-functions",
+     "q": "ROW_NUMBER versus RANK versus DENSE_RANK?",
+     "columns": [
+      "ROW_NUMBER",
+      "RANK",
+      "DENSE_RANK"
+     ],
+     "rows": [
+      [
+       "Ties",
+       "Different numbers",
+       "Same number",
+       "Same number"
+      ],
+      [
+       "After a tie",
+       "Continues",
+       "Skips numbers (1, 1, 3)",
+       "No gap (1, 1, 2)"
+      ],
+      [
+       "Use",
+       "Exactly one row per key",
+       "Sports-style ranking",
+       "Top N values with ties"
+      ]
+     ],
+     "rule": "Latest row per key: ROW_NUMBER. Top three salaries: DENSE_RANK.",
+     "follow_ups": [],
+     "tags": [
+      "SQL",
+      "window functions"
+     ]
+    },
+    {
+     "id": "kafka-vs-sqs",
+     "q": "Kafka versus SQS?",
+     "columns": [
+      "Kafka",
+      "SQS"
+     ],
+     "rows": [
+      [
+       "Model",
+       "A log that is kept",
+       "A queue, deleted after processing"
+      ],
+      [
+       "Readers",
+       "Many groups read the same events",
+       "Each message goes to one worker"
+      ],
+      [
+       "Replay",
+       "Yes, within retention",
+       "No"
+      ],
+      [
+       "Upkeep",
+       "A cluster, or a managed one",
+       "None"
+      ]
+     ],
+     "rule": "SQS to hand out tasks, Kafka when several systems need the same stream or a replay.",
+     "follow_ups": [
+      {
+       "q": "Can SQS keep order?",
+       "a": "A FIFO queue can, within a message group, at lower throughput than a standard queue."
+      }
+     ],
+     "tags": [
+      "Apache Kafka",
+      "AWS SQS",
+      "streaming",
+      "AWS"
+     ]
+    },
+    {
+     "id": "spark-vs-pandas",
+     "q": "Pandas versus Spark?",
+     "columns": [
+      "Pandas",
+      "Spark"
+     ],
+     "rows": [
+      [
+       "Runs on",
+       "One machine, in memory",
+       "Many machines, or one"
+      ],
+      [
+       "Starts",
+       "Runs each step now",
+       "Waits, then plans the whole chain"
+      ],
+      [
+       "Good for",
+       "Up to a few gigabytes",
+       "Tens of gigabytes and up"
+      ],
+      [
+       "Debugging",
+       "Easy",
+       "Harder: remote and lazy"
+      ]
+     ],
+     "rule": "Start with Pandas or DuckDB, and move to Spark when the data or time demands it.",
+     "follow_ups": [],
+     "tags": [
+      "Pandas",
+      "Spark",
+      "PySpark",
+      "big data"
+     ]
+    },
+    {
+     "id": "sql-vs-nosql",
+     "q": "SQL versus NoSQL databases?",
+     "columns": [
+      "Relational",
+      "Document (MongoDB)"
+     ],
+     "rows": [
+      [
+       "Shape",
+       "Fixed tables",
+       "Flexible documents"
+      ],
+      [
+       "Joins",
+       "Built in",
+       "Limited, so related data is stored together"
+      ],
+      [
+       "Best for",
+       "Many kinds of questions, strong rules",
+       "Known access patterns, changing fields"
+      ],
+      [
+       "Risk",
+       "Schema changes need care",
+       "The same fact stored twice can disagree"
+      ]
+     ],
+     "rule": "Relational by default. Document stores when each read is one whole object.",
+     "follow_ups": [],
+     "tags": [
+      "MongoDB",
+      "PostgreSQL",
+      "SQL",
+      "database"
+     ]
+    },
+    {
+     "id": "authentication-vs-authorization",
+     "q": "Authentication versus authorization?",
+     "columns": [
+      "Authentication",
+      "Authorization"
+     ],
+     "rows": [
+      [
+       "Question",
+       "Who are you?",
+       "What may you do?"
+      ],
+      [
+       "Example",
+       "Password, single sign-on",
+       "Roles, row-level security"
+      ],
+      [
+       "HTTP code when it fails",
+       "401",
+       "403"
+      ]
+     ],
+     "rule": "Check who first, then what, and check it on the server.",
+     "follow_ups": [],
+     "tags": [
+      "security",
+      "RESTful APIs",
+      "FastAPI"
+     ]
+    },
+    {
+     "id": "airflow-vs-dagster",
+     "q": "Airflow versus Dagster?",
+     "columns": [
+      "Airflow",
+      "Dagster"
+     ],
+     "rows": [
+      [
+       "Centred on",
+       "Tasks and their order",
+       "The data assets they produce"
+      ],
+      [
+       "Strength",
+       "Large community, many connectors",
+       "Local testing, lineage by default"
+      ],
+      [
+       "Weakness",
+       "Harder to test locally",
+       "Smaller community"
+      ]
+     ],
+     "rule": "Airflow where a team already runs it, Dagster for a new asset-centred platform.",
+     "follow_ups": [],
+     "tags": [
+      "Apache Airflow",
+      "Dagster",
+      "orchestration",
+      "data pipelines"
      ]
     }
    ]

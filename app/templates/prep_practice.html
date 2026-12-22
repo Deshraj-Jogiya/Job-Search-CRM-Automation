@@ -17,10 +17,11 @@
         "could not" comes back tomorrow, "shaky" repeats the same gap, "solid" waits longer
         ({% for d in intervals %}{{ d }}{{ ", " if not loop.last }}{% endfor %} days).</p>
     <p class="muted-note">A good day: 15 minutes of due cards and questions, 45 minutes of coding, and one timed mock interview a week.</p>
+    {% include "_prep_timer.html" %}
     {% if showcase_mode %}<p class="muted-note">In this demo your practice is kept in this browser only.</p>{% endif %}
 
     <div class="prep-summary-grid">
-        {% set prefixes = {"Deep dives": "dd:", "Questions": "qb:", "Coding patterns": "pat:", "Coding problems": "code:"} %}
+        {% set prefixes = {"Deep dives": "dd:", "Questions": "qb:", "Coding patterns": "pat:", "Coding problems": "code:", "Asked in interviews": "log:"} %}
         {% for name, s in summary.items() %}
         <div class="prep-summary" data-prefix="{{ prefixes.get(name, '') }}"><strong>{{ name }}</strong>
             <span><span data-n="practised">{{ s.practised }}</span> of {{ s.total }} practised</span>
@@ -59,4 +60,5 @@
 {% endif %}
 {% endblock %}
 
-{% block scripts %}<script src="/static/js/prep_practice.js"></script>{% endblock %}
+{% block scripts %}<script src="/static/js/prep_practice.js"></script>
+<script src="/static/js/prep_coding.js"></script>{% endblock %}

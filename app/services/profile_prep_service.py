@@ -313,7 +313,7 @@ def generate_profile_prep(db: Session, trigger: str = "manual") -> ProfileInterv
 # profile and the roles being applied for; the answer refresh does not produce them, so it must not drop them.
 GENERAL_PREP_KEYS = (
     "role_tracks", "fundamentals", "design_drills", "story_bank", "logistics", "only_you", "how_to_use",
-    "questions_by_interviewer", "deep_dives", "question_examples",
+    "questions_by_interviewer", "deep_dives", "question_examples", "question_log",
 )
 
 

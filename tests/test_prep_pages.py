@@ -107,6 +107,7 @@ def test_general_sections_survive_the_answer_refresh(db):
     ("/interview-prep/questions", "Common questions"),
     ("/interview-prep/coding", "Pattern drill"),
     ("/interview-prep/practice", "Due now"),
+    ("/interview-prep/asked", "Questions you were really asked"),
 ])
 def test_each_page_renders_with_the_tab_bar(client, path, text):
     page = client.get(path)
@@ -142,6 +143,7 @@ def test_the_public_demo_never_writes_and_keeps_practice_in_the_browser(client, 
     key = _exp_key()
     for path, data in ((f"/interview-prep/deep-dives/{key}/edit", {"short": "x"}),
                        ("/interview-prep/questions/rag/example", {"example": "x"}),
+                       ("/interview-prep/asked", {"question": "What is a watermark?", "went": 1}),
                        ("/interview-prep/practice/rate", {"card_key": "qb:rag", "rating": 3})):
         resp = client.post(path, data={"csrf_token": client.token, **data}, follow_redirects=False)
         assert resp.status_code == 303 and "error=" in resp.headers["location"]
@@ -149,3 +151,49 @@ def test_the_public_demo_never_writes_and_keeps_practice_in_the_browser(client, 
     assert db.query(models.ProfileInterviewPrep).count() == 0
     page = client.get("/interview-prep/questions").text
     assert 'data-local="1"' in page and "Add your example" not in page
+
+
+# ---- the log of questions asked in real interviews
+
+def test_a_logged_question_joins_the_review_list_links_prepared_answers_and_can_be_removed(client, db):
+    resp = client.post("/interview-prep/asked", follow_redirects=False, data={
+        "csrf_token": client.token, "question": "How do you deal with missing data?", "company": "Acme",
+        "asked_on": "2026-01-05", "went": 1, "note": "Froze."})
+    assert resp.status_code == 303 and "#log-" in resp.headers["location"]
+    row = db.query(models.PrepPractice).one()
+    assert row.card_key.startswith("log:") and row.last_rating == 1
+    page = client.get("/interview-prep/asked").text
+    assert "How do you deal with missing data?" in page and "#q-missing-values" in page and "2026-01-05" in page
+    row.next_due_at = datetime.utcnow() - timedelta(hours=1)
+    db.commit()
+    assert "Asked in an interview" in client.get("/interview-prep/practice").text
+    entry_id = row.card_key.split(":")[1]
+    client.post(f"/interview-prep/asked/{entry_id}/delete", data={"csrf_token": client.token})
+    assert "How do you deal with missing data?" not in client.get("/interview-prep/asked").text
+
+
+def test_an_empty_question_or_unknown_rating_is_not_logged(client, db):
+    for data in ({"question": "  ", "went": 1}, {"question": "Why?", "went": 9}):
+        resp = client.post("/interview-prep/asked", data={"csrf_token": client.token, **data}, follow_redirects=False)
+        assert "error=" in resp.headers["location"]
+    assert db.query(models.PrepPractice).count() == 0
+
+
+@pytest.mark.parametrize("asked, first", [
+    ("Explain how random forest works", "random-forest"),
+    ("How would you handle a join that duplicates rows?", "sql-joins"),
+    ("What do you do with late arriving data in a stream?", "watermarks"),
+])
+def test_a_question_finds_its_prepared_answer(asked, first):
+    assert prep_content.closest_questions(asked)[0]["id"] == first
+
+
+def test_a_question_with_nothing_prepared_gets_no_link():
+    assert prep_content.closest_questions("Why do you want to work here?") == []
+
+
+def test_a_finished_plan_day_is_remembered(client):
+    client.post("/interview-prep/practice/rate", data={"csrf_token": client.token, "card_key": "plan:day-1", "rating": 3,
+                                                       "back": "/interview-prep/coding#plan"})
+    page = client.get("/interview-prep/coding").text
+    assert "1 of 14 days done" in page and "Mark day 2 done" in page and "Mark day 1 done" not in page
