@@ -1493,6 +1493,7 @@ html.light-theme .flag-warning {
 .prep-qa details[open] summary { border-bottom: 1px solid var(--card-border); }
 .prep-answer { padding: 0.8rem 1rem 1rem 3.2rem; }
 .prep-answer p { margin: 0 0 0.6rem; line-height: 1.7; max-width: 72ch; }
+.prep-section :not(pre) > code { overflow-wrap: anywhere; } /* long calls wrap on a phone instead of widening the page */
 .prep-cue { font-size: 0.9rem; color: var(--text-secondary); }
 .prep-cue span { display: inline-block; margin-right: 0.4rem; padding: 0.05rem 0.45rem; border-radius: 4px; font-size: 0.72rem;
     text-transform: uppercase; letter-spacing: 0.05em; background: var(--accent-indigo); color: #fff; }

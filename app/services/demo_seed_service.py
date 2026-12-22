@@ -231,7 +231,7 @@ def _cover_letter(posting: tuple) -> str:
     )
 
 
-# One written deep-dive card, so a visitor sees what a finished card looks like next to the rule-built outlines. Every number
+# The main role's deep-dive card; the rest of the finished examples are in demo_prep_examples.py. Every number
 # in it is one of the fixture's own bullets (500GB/day, 12 sources, 4 hours to 45 minutes); tests/test_demo_seed.py checks that.
 _DEMO_CARD_FORM = {
     "short": ("I own the ingestion layer at Fictional Analytics Co: Airflow pipelines pulling roughly 500GB a day from 12 "
@@ -277,13 +277,14 @@ _DEMO_CARD_FORM = {
 
 
 def _demo_deep_dives(profile: dict) -> list[dict]:
-    from . import prep_content
+    from . import demo_prep_examples, prep_content
 
     exp = (profile.get("experience") or [None])[0]
     if not exp:
         return []
     key = "exp-" + prep_content.slug(f"{exp.get('company', '')} {exp.get('role', '')}")
-    return [prep_content.card_from_form(key, _DEMO_CARD_FORM, prep_content.fingerprint_for(profile, key))]
+    return [prep_content.card_from_form(key, _DEMO_CARD_FORM, prep_content.fingerprint_for(profile, key)),
+            *demo_prep_examples.cards(profile)]
 
 
 def _clear(db: Session) -> None:
@@ -522,11 +523,15 @@ def seed_demo_data(db: Session) -> bool:
     version = db.query(ProfileVersion).filter(ProfileVersion.variant_id == variant_id,
                                               ProfileVersion.is_active == True).first()  # noqa: E712
     db.flush()
+    from . import demo_prep_examples
     from .demo_prep_service import draft_profile_answers
 
     stories = db.query(BehavioralStory).filter(BehavioralStory.variant_id == variant_id).all()
     general = draft_profile_answers(profile, stories)
     general["deep_dives"] = _demo_deep_dives(profile)
+    general["question_examples"] = dict(demo_prep_examples.EXAMPLES)
+    general["story_bank"] = demo_prep_examples.STORY_BANK
+    general["question_log"] = demo_prep_examples.question_log(now.date())
     db.add(ProfileInterviewPrep(variant_id=variant_id, profile_version_id=version.id if version else None,
                                 is_active=True, trigger="initial", generated_at=now - timedelta(days=5),
                                 content_json=json.dumps(general)))

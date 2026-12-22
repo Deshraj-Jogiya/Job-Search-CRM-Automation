@@ -401,13 +401,16 @@ def test_filler_words_are_dropped_but_real_time_stays():
 GENERAL = {
     "deep_dives": [{"key": "exp-acme-llc-data-engineer", "short": "Acme pipelines."}],
     "question_examples": {"rag": "Example."},
+    "question_log": [{"id": "a1", "company": "Acme", "q": "What is a watermark?", "went": 2, "note": "", "asked_on": "2026-12-01"}],
     "role_tracks": [{"role": "Data Engineer", "covers": "DE roles", "what_they_test": ["SQL depth"],
                      "your_proof": ["Cut ingestion time by 60%."], "study_list": ["Window functions"],
                      "likely_questions": [{"question": "Walk me through a pipeline.", "draft_answer": "Acme.",
                                            "quick_reference": "Acme 60%"}]}],
     "fundamentals": [{"topic": "SQL", "must_know": ["Joins"], "your_example": "Acme"}],
     "design_drills": [{"prompt": "Design a daily pipeline.", "outline": ["Ask questions"], "cite": "Acme"}],
-    "story_bank": [{"competency": "Ownership", "amazon_principle": "Ownership", "story": "Acme pipeline"}],
+    "story_bank": [{"competency": "Ownership", "amazon_principle": "Ownership", "story": "Acme pipeline",
+                    "situation": "Loads were late.", "action": "I rebuilt them.", "result": "60% faster.",
+                    "follow_ups": [{"q": "What was hardest?", "a": "The backfill."}]}],
     "logistics": [{"question": "Notice period?", "answer": "Two weeks."}],
     "only_you": ["Your references"],
     "how_to_use": ["Read the role track."],
@@ -441,7 +444,7 @@ def test_page_renders_the_general_sections_when_present(db):
     html = env.get_template("profile_prep.html").render(**_ctx(setup_error=None, reference=ref, prep=prep, drafted=drafted))
 
     for text in ("Role-by-role prep", "Walk me through a pipeline.", "Window functions", "Technical fundamentals",
-                 "Design a daily pipeline.", "Story bank", "Acme pipeline", "Notice period?", "Your references",
+                 "Design a daily pipeline.", "Story bank", "Acme pipeline", "Loads were late.", "What was hardest?", "Notice period?", "Your references",
                  "Read the role track.", "What are the next rounds?"):
         assert text in html
 

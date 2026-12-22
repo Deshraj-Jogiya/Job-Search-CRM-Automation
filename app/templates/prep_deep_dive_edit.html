@@ -4,6 +4,7 @@
 {% block header_title %}<a href="/" class="plain-link">Career Pilot</a> / <a href="/interview-prep/deep-dives" class="plain-link">Deep dives</a> / Edit{% endblock %}
 
 {% block content %}
+{% if message %}<div class="flash flash-ok" role="status">{{ message }}</div>{% endif %}
 {% if error %}<div class="flash flash-error" role="alert">{{ error }}</div>{% endif %}
 {% if setup_error %}
 <section class="variant-block"><p class="muted-note">{{ setup_error }}</p></section>
@@ -18,6 +19,14 @@
     </details>
     {% endif %}
     <p class="muted-note">Write only what is true and that you can talk about. Numbers that are not in your profile are pointed out when you save.</p>
+
+    {% if card.outline %}
+    <form method="post" action="/interview-prep/deep-dives/{{ card.key }}/draft">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="btn-secondary">{{ "Draft it with AI" if ai else "Fill it in from my profile" }}</button>
+        <span class="muted-note">Replaces what is in the form below. Nothing is saved until you press Save card.</span>
+    </form>
+    {% endif %}
 
     <form method="post" action="/interview-prep/deep-dives/{{ card.key }}/edit" class="prep-edit-form">
         <input type="hidden" name="csrf_token" value="{{ csrf_token }}">

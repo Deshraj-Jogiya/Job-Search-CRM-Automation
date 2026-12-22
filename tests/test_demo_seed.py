@@ -110,7 +110,7 @@ def test_daily_reset_is_scheduled_only_in_showcase_mode():
     assert demo_seed_service.reset_demo_data.__name__ in inspect.getsource(scheduler._demo_reset_tick)
 
 
-def test_demo_seeds_one_written_deep_dive_with_only_the_fixtures_numbers(db, monkeypatch):
+def test_demo_seeds_finished_prep_examples_with_only_the_fixtures_numbers(db, monkeypatch):
     from app.services import prep_content, profile_prep_service, tailoring_service
 
     monkeypatch.setenv("APP_MODE", "showcase")
@@ -119,5 +119,13 @@ def test_demo_seeds_one_written_deep_dive_with_only_the_fixtures_numbers(db, mon
     _, drafted = profile_prep_service.get_active_prep(db, variant.id)
     cards = prep_content.build_cards(profile, drafted.get("deep_dives"))
     written = [c for c in cards if not c["outline"]]
-    assert len(written) == 1 and written[0]["changed_since"] is False
-    assert tailoring_service.unsupported_numbers(prep_content.card_text(written[0]), json.dumps(profile)) == []
+    assert len(written) == len(cards) and {c["kind"] for c in written} == {"experience", "project", "certification"}
+    assert not any(c["changed_since"] for c in written)
+    facts = json.dumps(profile)
+    for c in written:
+        assert tailoring_service.unsupported_numbers(prep_content.card_text(c), facts) == []
+    ids = {q["id"] for q in prep_content.all_questions()}
+    assert drafted["question_examples"] and set(drafted["question_examples"]) <= ids
+    assert tailoring_service.unsupported_numbers(json.dumps([drafted["question_examples"], drafted["story_bank"]]), facts) == []
+    assert all(len(s["follow_ups"]) == 3 for s in drafted["story_bank"])
+    assert len(drafted["question_log"]) == 3 and all(prep_content.closest_questions(e["q"]) for e in drafted["question_log"])

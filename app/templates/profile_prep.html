@@ -223,12 +223,25 @@
 {% if drafted and drafted.story_bank %}
 <section class="variant-block prep-section" id="story-bank">
     <h2>Story bank</h2>
-    <p class="muted-note">Which story to tell for each competency, with the matching Amazon Leadership Principle.</p>
-    <dl class="prep-facts">
-        {% for s in drafted.story_bank %}
-        <div><dt>{{ s.competency }}{% if s.amazon_principle %} <span class="prep-date">{{ s.amazon_principle }}</span>{% endif %}</dt><dd>{{ s.story }}</dd></div>
-        {% endfor %}
-    </dl>
+    <p class="muted-note">Which story to tell for each competency, with the matching Amazon Leadership Principle. Open one for the full story and the follow-up questions.</p>
+    {% for s in drafted.story_bank %}
+    <details class="prep-story">
+        <summary><strong>{{ s.competency }}</strong>{% if s.amazon_principle %} <span class="prep-date">{{ s.amazon_principle }}</span>{% endif %}<br>{{ s.story }}</summary>
+        {% if s.situation or s.action or s.result %}
+        <dl class="prep-facts">
+            {% if s.situation %}<div><dt>Situation</dt><dd>{{ s.situation }}</dd></div>{% endif %}
+            {% if s.action %}<div><dt>What I did</dt><dd>{{ s.action }}</dd></div>{% endif %}
+            {% if s.result %}<div><dt>Result</dt><dd>{{ s.result }}</dd></div>{% endif %}
+        </dl>
+        {% endif %}
+        {% if s.follow_ups %}
+        <p class="prep-cue"><span>They may ask next</span></p>
+        <dl class="prep-facts">
+            {% for f in s.follow_ups %}<div><dt>{{ f.q }}</dt><dd>{{ f.a }}</dd></div>{% endfor %}
+        </dl>
+        {% endif %}
+    </details>
+    {% endfor %}
 </section>
 {% endif %}
 

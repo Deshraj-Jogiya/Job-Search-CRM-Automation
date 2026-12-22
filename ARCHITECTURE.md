@@ -82,21 +82,32 @@ choices, see [`CONTRIBUTING.md`](./CONTRIBUTING.md).
   never auto-filled into a message without review.
 - **Interview prep.** General talking points from your own background,
   plus company-specific angles grounded in real research when
-  configured. The general prep (`/interview-prep`) also has four
-  sub-pages that need no LLM:
+  configured. The general prep (`/interview-prep`) also has five
+  sub-pages that work without an LLM:
   - *Deep dives*: one card per experience, project and certificate
     (confidential projects excluded). A card starts as an outline built
     by rules from the profile item (its bullets, the numbers to explain,
-    the usual follow-up questions for its tools) and is filled in by
-    hand. Saving warns about any number not in the profile, and a card
+    the usual follow-up questions for its tools). A button writes a
+    first draft into the edit form: with an LLM (under the daily spend
+    cap, numbers not in the profile sent back once), or by rules
+    without one. A draft is never stored until you save it. Saving warns about any number not in the profile, and a card
     is flagged when its profile item changes later.
-  - *Questions*: a fixed bank of common data and ML questions in three
-    answer shapes (process, concept, X versus Y), with room for your own
-    example under each.
-  - *Coding*: start steps for a blank page, 23 patterns (algorithms and
-    data work) each with a worked example, an in-order "Parsons" drill
-    and practice problems, plus a pattern-naming drill. The worked code
-    and SQL are run by the test suite.
+  - *Questions*: a fixed bank of 120 common data, software and ML
+    questions in three answer shapes (process, concept, X versus Y),
+    each with room for your own example. Until you write one, it shows
+    the closest line of your profile. A timer covers 20-second, 2-minute
+    and 5-minute answers.
+  - *Asked*: a log of questions from your real interviews and how each
+    went. Each one links to the closest prepared answer and joins the
+    spaced review.
+  - *Coding*: for people who know the theory and freeze at an empty
+    editor. 23 patterns (algorithms and data work), each walked through
+    on a real problem from restating it to brute force to the final
+    idea, then practised in steps (fill a gap, notes only, blank page)
+    with hints, a think-aloud guide and a two-week plan. Python and SQL
+    run in the visitor's browser (Pyodide in a Web Worker with a time
+    limit), never on the server. The worked code and SQL are run by the
+    test suite.
   - *Practice*: spaced review over all of the above (1, 3, 7, 21, 45
     days, in the `prep_practice` table). The public demo keeps it in the
     visitor's browser instead.

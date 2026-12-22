@@ -6,8 +6,8 @@ Where each part lives, and why:
 - The question bank and the coding plan (app/prep_content/*.json) do not depend on anyone's profile, so they ship
   in the repo and every instance (personal, public repo, demo) shows the same content.
 - A person's own deep-dive cards and their "my example" lines are personal, so they live in their database, inside
-  the active ProfileInterviewPrep row (keys "deep_dives" and "question_examples", carried over by the answer
-  refresh). They never go in the repo.
+  the active ProfileInterviewPrep row (keys "deep_dives", "question_examples" and "question_log", the questions they
+  were asked in real interviews; all carried over by the answer refresh). They never go in the repo.
 - Every profile item without a written card still gets an outline built by rules from the profile itself (its
   bullets, technologies and numbers, plus the generic follow-up questions for the tools it names), so a new profile,
   a fork, or the demo always has something useful, and nothing is invented: the outline only repeats the profile.

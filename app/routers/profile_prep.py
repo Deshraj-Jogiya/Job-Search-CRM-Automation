@@ -17,7 +17,7 @@ from ..app_mode import is_showcase_mode
 from ..database import get_db
 from ..models import get_or_create_settings
 from ..services.llm import AI_REQUIRED_MESSAGE, llm_available
-from ..services import prep_content, prep_practice_service, profile_prep_service, tailoring_service
+from ..services import prep_content, prep_draft_service, prep_practice_service, profile_prep_service, tailoring_service
 from ..services.profile_prep_service import ProfilePrepServiceError
 from ..templating import render
 
@@ -119,8 +119,7 @@ def deep_dives_page(request: Request, db: Session = Depends(get_db)):
     })
 
 
-@router.get("/deep-dives/{key}/edit", response_class=HTMLResponse)
-def deep_dive_edit_page(key: str, request: Request, db: Session = Depends(get_db)):
+def _edit_page(key: str, request: Request, db: Session, draft: bool):
     if is_showcase_mode():
         return _back("/interview-prep/deep-dives", error="Editing is turned off in this public demo.")
     try:
@@ -131,12 +130,24 @@ def deep_dive_edit_page(key: str, request: Request, db: Session = Depends(get_db
     if card is None:
         return _back("/interview-prep/deep-dives", error="That item is no longer in your profile.")
     guide = prep_content.deep_dive_guide()
+    form, note = prep_draft_service.draft_card(db, profile, key) if draft else (prep_content.card_to_form(card), None)
     return render(request, "prep_deep_dive_edit.html", {
-        "setup_error": None, "card": card, "form": prep_content.card_to_form(card),
+        "setup_error": None, "card": card, "form": form, "ai": llm_available(),
         "layers": guide["cert_layers"] if card["kind"] == "certification" else guide["layers"],
         "pair_fields": prep_content.CARD_PAIR_FIELDS, "line_fields": prep_content.CARD_LINE_FIELDS,
-        "message": None, "error": request.query_params.get("error"),
+        "message": note, "error": request.query_params.get("error"),
     })
+
+
+@router.get("/deep-dives/{key}/edit", response_class=HTMLResponse)
+def deep_dive_edit_page(key: str, request: Request, db: Session = Depends(get_db)):
+    return _edit_page(key, request, db, draft=False)
+
+
+@router.post("/deep-dives/{key}/draft", response_class=HTMLResponse)
+def deep_dive_draft(key: str, request: Request, db: Session = Depends(get_db)):
+    """The edit form filled with a first draft. Nothing is stored until the candidate saves it."""
+    return _edit_page(key, request, db, draft=True)
 
 
 @router.post("/deep-dives/{key}/edit")
@@ -173,8 +184,11 @@ def questions_page(request: Request, db: Session = Depends(get_db)):
         profile, variant, drafted = _context(db)
     except ProfilePrepServiceError as e:
         return _setup_error(request, "prep_questions.html", e)
+    examples = drafted.get("question_examples") or {}
+    suggested = {q["id"]: prep_draft_service.suggest_example(profile, q)
+                 for q in prep_content.all_questions() if q["id"] not in examples}
     return render(request, "prep_questions.html", {
-        "setup_error": None, "bank": prep_content.question_bank(), "examples": drafted.get("question_examples") or {},
+        "setup_error": None, "bank": prep_content.question_bank(), "examples": examples, "suggested": suggested,
         "practice": _practice(db, variant.id), "ratings": prep_practice_service.RATINGS,
         "message": request.query_params.get("message"), "error": request.query_params.get("error"),
     })

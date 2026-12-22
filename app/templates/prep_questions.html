@@ -58,7 +58,8 @@
             <h3>Follow-ups</h3>
             <ol class="prep-qa">{% for f in q.follow_ups %}<li><details><summary>{{ f.q }}</summary><div class="prep-answer"><p>{{ f.a }}</p></div></details></li>{% endfor %}</ol>
         {% endif %}
-        {% if examples.get(q.id) %}<p class="prep-cue"><span>Your example</span> {{ examples[q.id] }}</p>{% endif %}
+        {% if examples.get(q.id) %}<p class="prep-cue"><span>Your example</span> {{ examples[q.id] }}</p>
+        {% elif suggested.get(q.id) %}<p class="prep-cue"><span>From your profile</span> {{ suggested[q.id].text }} <em>({{ suggested[q.id].where }})</em></p>{% endif %}
         {% if not showcase_mode %}
         <details class="prep-example-edit">
             <summary class="muted-note">{{ "Edit your example" if examples.get(q.id) else "Add your example" }}{% if q.example_prompt %}: {{ q.example_prompt }}{% endif %}</summary>

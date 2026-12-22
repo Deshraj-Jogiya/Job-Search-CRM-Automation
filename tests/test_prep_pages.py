@@ -142,6 +142,7 @@ def test_the_public_demo_never_writes_and_keeps_practice_in_the_browser(client, 
     monkeypatch.setenv("APP_MODE", "showcase")
     key = _exp_key()
     for path, data in ((f"/interview-prep/deep-dives/{key}/edit", {"short": "x"}),
+                       (f"/interview-prep/deep-dives/{key}/draft", {}),
                        ("/interview-prep/questions/rag/example", {"example": "x"}),
                        ("/interview-prep/asked", {"question": "What is a watermark?", "went": 1}),
                        ("/interview-prep/practice/rate", {"card_key": "qb:rag", "rating": 3})):
@@ -197,3 +198,61 @@ def test_a_finished_plan_day_is_remembered(client):
                                                        "back": "/interview-prep/coding#plan"})
     page = client.get("/interview-prep/coding").text
     assert "1 of 14 days done" in page and "Mark day 2 done" in page and "Mark day 1 done" not in page
+
+
+# ---- first drafts (nothing is saved until the candidate saves it)
+
+def _draft(client):
+    return client.post(f"/interview-prep/deep-dives/{_exp_key()}/draft", data={"csrf_token": client.token}).text
+
+
+def test_without_ai_a_draft_is_the_profiles_own_lines_and_is_not_saved(client, db, monkeypatch):
+    monkeypatch.setattr("app.services.prep_draft_service.llm_available", lambda: False)
+    page = _draft(client)
+    assert "Cut ingestion time by 60% with PySpark." in page and "by rules" in page
+    assert db.query(models.ProfileInterviewPrep).count() == 0
+
+
+class _Provider:
+    def __init__(self, *replies):
+        self.replies, self.prompts = list(replies), []
+
+    def complete_json(self, system, prompt, **kwargs):
+        self.prompts.append(prompt)
+        return self.replies.pop(0)
+
+
+def _use(monkeypatch, provider):
+    monkeypatch.setattr("app.services.prep_draft_service.llm_available", lambda: True)
+    monkeypatch.setattr("app.services.prep_draft_service.get_llm_provider", lambda: provider)
+    return provider
+
+
+def test_an_ai_draft_with_an_invented_number_is_sent_back_once(client, db, monkeypatch):
+    provider = _use(monkeypatch, _Provider(json.dumps({"short": "I made loads 85% faster."}),
+                                           json.dumps({"short": "I cut ingestion time 60%.", "flow": ["Read", "Load"]})))
+    page = _draft(client)
+    assert len(provider.prompts) == 2 and "85%" in provider.prompts[1]
+    assert "I cut ingestion time 60%." in page and "Read\nLoad" in page.replace("\r", "") and "Drafted by the AI" in page
+    assert "Under NDA" not in "".join(provider.prompts)
+    assert db.query(models.ProfileInterviewPrep).count() == 0
+
+
+def test_an_ai_draft_that_stays_wrong_names_the_numbers(client, monkeypatch):
+    _use(monkeypatch, _Provider(*[json.dumps({"short": "85% faster."})] * 2))
+    assert "not in your profile: 85%" in _draft(client)
+
+
+def test_a_failed_ai_call_or_a_reached_spend_cap_falls_back_to_the_outline(client, monkeypatch):
+    provider = _use(monkeypatch, _Provider("not json"))
+    assert "did not work this time" in _draft(client)
+    monkeypatch.setattr("app.services.prep_draft_service.llm_usage_service.spend_cap_exceeded", lambda db: True)
+    assert "by rules" in _draft(client) and len(provider.prompts) == 1
+
+
+def test_a_question_without_an_example_shows_the_closest_profile_line_never_nda_work(client):
+    from app.services import prep_draft_service
+
+    page = client.get("/interview-prep/questions").text
+    assert "From your profile" in page and "Cut ingestion time by 60% with PySpark." in page and "Under NDA" not in page
+    assert prep_draft_service.suggest_example(PROFILE, {"tags": ["SQL", "Python"]}) is None  # too broad to point anywhere

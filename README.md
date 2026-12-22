@@ -89,7 +89,8 @@ fabrication safeguard, a confirmation-gated apply queue, a Kanban
 pipeline board, a browser extension that fills application forms in
 your own browser, outreach with contact discovery, a research agent
 over your own data, interview prep (deep-dive cards, a question bank,
-coding drills and spaced review) and mock interviews, outcome
+a log of real interview questions, coding practice that runs in the
+browser, and spaced review) and mock interviews, outcome
 analytics, encrypted backup/restore, and a deployment setup for running
 this on a free-tier cloud VM. See [`ARCHITECTURE.md`](./ARCHITECTURE.md) for how
 each piece works.
