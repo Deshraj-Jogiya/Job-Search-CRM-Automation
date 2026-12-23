@@ -90,3 +90,54 @@ one employer in the file fits, so an ambiguous name stays unmatched rather than 
 
 **Source.** `exports/sponsor_match_steps.csv` (written by `app/ingest/match_report.py`), `app/ingest/sponsor_name_aliases.json`,
 `tests/test_match_report.py`.
+
+## Which skills do data job postings ask for, by role?
+
+**How it was tested.** `python -m app.ingest.market_report skills 2026-10-01` counts, for every tracked posting first seen from
+October 1 to December 22, 2026 with a full description, whether the text names each of 15 skills. A job listed on several boards
+counts once (same company and title), which leaves 1,438 postings.
+
+| Skill | Data Engineer (358) | Data Analyst / BI (426) | Data Scientist (183) | ML / AI Engineer (471) |
+|---|---|---|---|---|
+| SQL | 84.1% | 81.5% | 71.0% | 17.0% |
+| Python | 73.2% | 50.0% | 89.1% | 79.2% |
+| Data quality | 57.5% | 46.5% | 15.3% | 6.2% |
+| AWS | 45.3% | 15.3% | 25.7% | 34.2% |
+| Spark | 41.6% | 7.3% | 18.6% | 14.9% |
+| Azure | 34.4% | 14.8% | 10.9% | 23.4% |
+| Databricks | 33.8% | 12.2% | 9.3% | 8.5% |
+| Snowflake | 30.4% | 23.0% | 10.9% | 4.5% |
+| Airflow | 26.0% | 7.3% | 4.4% | 7.2% |
+| dbt | 19.6% | 20.2% | 4.9% | 1.9% |
+| LLMs | 10.1% | 7.0% | 23.5% | 65.0% |
+
+**What it shows.** After SQL and Python, the thing data engineer postings name most is data quality (57.5%), ahead of every cloud,
+Spark, Databricks and Snowflake. Only 6.2% of ML and AI engineer postings name it, although 65.0% of them name LLMs.
+
+**Limits.** The postings are the ones this app collected for its own search terms, not a random sample of the market, and a
+mention is not always a requirement.
+
+**Decision.** The resume check (`app/services/resume_ats.py`) treats data quality as a required term in its own right, not as part of
+ETL, so a posting that names it needs a bullet that shows it.
+
+**Source.** `exports/posting_skill_shares.csv` (written by `app/ingest/market_report.py`), `tests/test_market_report.py`.
+
+## How far apart is pay for the same data engineer title?
+
+**How it was tested.** `python -m app.ingest.market_report pay <file>` reads the Labor Department's H-1B wage filings for fiscal
+year 2026 through the third quarter (1,032,735 rows), keeps certified filings whose title says data engineer, and groups the
+base pay offered by the wage level on the filing (I is entry, IV is fully experienced). 7,426 filings carry a level.
+
+| Wage level | Filings | Lower quarter | Median base pay | Upper quarter |
+|---|---|---|---|---|
+| I | 1,057 | $84,000 | $96,179 | $125,000 |
+| II | 3,440 | $97,000 | $112,923 | $130,853 |
+| III | 1,549 | $122,866 | $140,000 | $162,925 |
+| IV | 1,380 | $149,146 | $165,681 | $199,999 |
+
+**What it shows.** The median at level IV is $69,502 above level I. The largest step is from II to III ($27,077), and a quarter of
+level I filings pay $125,000 or more, above the level II median.
+
+**Limits.** These are employers that filed for H-1B workers, base pay only, and places and employers differ between levels.
+
+**Source.** `exports/data_engineer_pay_by_level.csv` (written by `app/ingest/market_report.py`), `tests/test_market_report.py`.
